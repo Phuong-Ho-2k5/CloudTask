@@ -1,11 +1,11 @@
 # CloudTask
 
-Repository for CloudTask, with Cloudflare as the intended deployment platform.
+Kho mã nguồn của dự án CloudTask, dự kiến triển khai trên Cloudflare.
 
-## Status
+## Trạng thái
 
-Repository initialized. Application architecture and implementation are pending.
+Đã khởi tạo kho mã nguồn Git. Kiến trúc và mã nguồn ứng dụng sẽ được bổ sung sau.
 
-## Configuration
+## Cấu hình
 
-Keep API tokens, credentials, and local environment files out of Git. Document required configuration in `.env.example` or `.dev.vars.example` when application setup is added.
+Không đưa API token, thông tin đăng nhập hoặc các tệp cấu hình môi trường cục bộ lên Git. Khi bổ sung ứng dụng, mô tả các biến cấu hình cần thiết trong `.env.example` hoặc `.dev.vars.example`.
