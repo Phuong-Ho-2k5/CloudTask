@@ -5,12 +5,17 @@
   "type": "module",
   "engines": { "node": ">=24 <25" },
   "scripts": {
-    "setup": "npm --prefix web ci",
-    "dev": "npm --prefix web run dev",
-    "build": "npm --prefix web run build",
-    "preview": "npm --prefix web run preview",
-    "test": "npm --prefix web test",
+    "setup": "node scripts/setup-local.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "npm --prefix api run dev",
+    "dev:web": "npm --prefix web run dev",
+    "build": "npm --prefix api run build && npm --prefix web run build",
+    "preview": "node scripts/dev.mjs --preview",
+    "test": "npm run test:api && npm run test:web",
+    "test:api": "npm --prefix api test",
     "test:web": "npm --prefix web test",
-    "test:browser:install": "npm --prefix web exec -- playwright install chromium"
+    "test:browser:install": "npm --prefix web exec -- playwright install chromium",
+    "db:migrate": "npm --prefix api run db:migrate",
+    "test:http": "postman collection run postman/collections/local --no-report-events"
   }
 }

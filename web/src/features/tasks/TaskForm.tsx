@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { Task } from './types';
-import { taskStore, DemoError } from '../../lib/demo-store';
+import { taskApi } from '../../lib/task-client';
+import { HttpError } from '../../lib/api';
 import { Modal } from '../../components/Modal';
 
 export function TaskForm({
@@ -35,11 +36,11 @@ export function TaskForm({
         description: description || null,
         dueDate: dueDate || null,
       };
-      if (task) await taskStore.update(task.id, values);
-      else await taskStore.create(values);
+      if (task) await taskApi.update(task.id, values);
+      else await taskApi.create(values);
       await onSaved();
     } catch (err) {
-      if (err instanceof DemoError && err.code === 'SIGNED_OUT') onExpired();
+      if (err instanceof HttpError && err.status === 401) onExpired();
       else setError(err instanceof Error ? err.message : 'Không thể lưu công việc.');
     } finally {
       setBusy(false);

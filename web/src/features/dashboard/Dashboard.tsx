@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Task, User } from '../tasks/types';
-import { taskStore, DemoError } from '../../lib/demo-store';
-import { auth } from '../../lib/demo-auth';
+import { taskApi } from '../../lib/task-client';
+import { HttpError } from '../../lib/api';
+import { auth } from '../../lib/auth-client';
 import { d } from '../../lib/design';
 import { Img } from '../../components/Img';
 import { Icon } from '../../components/Icon';
@@ -33,6 +34,7 @@ export function Dashboard({
   const [view, setView] = useState('dashboard'),
     [toast, setToast] = useState('');
   const requestSeq = useRef(0);
+  const abort = useRef<AbortController | null>(null);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -43,7 +45,7 @@ export function Dashboard({
   function handleError(err: unknown) {
     if (!active.current) return;
     if (err instanceof DOMException && err.name === 'AbortError') return;
-    if (err instanceof DemoError && err.code === 'SIGNED_OUT') {
+    if (err instanceof HttpError && err.status === 401) {
       setItems([]);
       setAll([]);
       onExpired();
@@ -53,15 +55,18 @@ export function Dashboard({
   }
   async function load() {
     if (!active.current) return;
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
     const sequence = ++requestSeq.current;
     setLoading(true);
     setError('');
     const filters = currentFilters.current;
     try {
-      const totalRequest = taskStore.list();
+      const totalRequest = taskApi.list({}, controller.signal);
       const [filtered, total] = await Promise.all([
         filters.status || filters.due
-          ? taskStore.list(filters)
+          ? taskApi.list(filters, controller.signal)
           : totalRequest,
         totalRequest,
       ]);
@@ -79,6 +84,7 @@ export function Dashboard({
   useEffect(() => {
     void load();
     return () => {
+      abort.current?.abort();
       requestSeq.current++;
     };
   }, [status, due]);
@@ -91,7 +97,7 @@ export function Dashboard({
     setBusy(task.id);
     setError('');
     try {
-      await taskStore.update(task.id, { status: task.status === 'done' ? 'todo' : 'done' });
+      await taskApi.update(task.id, { status: task.status === 'done' ? 'todo' : 'done' });
       if (!active.current) return;
       setToast(task.status === 'done' ? 'Đã mở lại công việc.' : 'Đã hoàn thành công việc.');
       await load();
@@ -106,7 +112,7 @@ export function Dashboard({
     setBusy(deleting.id);
     setError('');
     try {
-      await taskStore.remove(deleting.id);
+      await taskApi.remove(deleting.id);
       if (!active.current) return;
       setDeleting(null);
       setToast('Đã xóa công việc.');
