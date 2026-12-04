@@ -1,0 +1,16 @@
+{
+  "name": "cloudtask",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": { "node": ">=24 <25" },
+  "scripts": {
+    "setup": "npm --prefix web ci",
+    "dev": "npm --prefix web run dev",
+    "build": "npm --prefix web run build",
+    "preview": "npm --prefix web run preview",
+    "test": "npm --prefix web test",
+    "test:web": "npm --prefix web test",
+    "test:browser:install": "npm --prefix web exec -- playwright install chromium"
+  }
+}
