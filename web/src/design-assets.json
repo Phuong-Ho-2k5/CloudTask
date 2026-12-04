@@ -1,0 +1,24 @@
+{
+  "16:35": {
+    "imgBook": "/assets/1f4a3.svg",
+    "imgCal": "/assets/b5733.svg",
+    "imgMyTask": "/assets/ac710.svg",
+    "imgPending": "/assets/aaa76.svg",
+    "imgProperty1Default": "/assets/ea02c.svg",
+    "imgSearchICon": "/assets/1dac5.svg",
+    "imgTaskComplete": "/assets/e639c.svg",
+    "imgVector1": "/assets/8b17b.svg",
+    "imgVector2": "/assets/9e7a4.svg"
+  },
+  "449:1406": {
+    "imgAch31": "/assets/6b8dc.png",
+    "imgIstockphoto14838634472048X20482": "/assets/e4629.png",
+    "imgMdiPassword": "/assets/00dd9.svg"
+  },
+  "449:1440": {
+    "imgIcBaselineEmail": "/assets/963be.svg",
+    "imgMdiPasswordOutline": "/assets/d67a6.svg",
+    "imgMdiUser": "/assets/ba3a5.svg",
+    "imgR2": "/assets/eaa44.png"
+  }
+}
