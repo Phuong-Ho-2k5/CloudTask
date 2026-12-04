@@ -1,0 +1,26 @@
+{
+  "$kind": "http-request",
+  "name": "create-task",
+  "order": 5000,
+  "method": "POST",
+  "url": "{{baseUrl}}/api/tasks",
+  "headers": {
+    "Origin": "{{baseUrl}}",
+    "Cookie": "{{cookieA}}",
+    "Content-Type": "application/json"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "body": {
+    "type": "json",
+    "content": "{\"title\":\"  Local API check  \",\"description\":\"SQLite persistence\",\"dueDate\":\"2020-01-01\"}"
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 201', () => pm.response.to.have.status(201));\nconst item = pm.response.json().item; pm.test('Trimmed title, default todo and overdue date', () => { pm.expect(item.title).to.eql('Local API check'); pm.expect(item.status).to.eql('todo'); pm.expect(item.overdue).to.eql(true); }); pm.collectionVariables.set('taskId', item.id);"
+    }
+  ]
+}

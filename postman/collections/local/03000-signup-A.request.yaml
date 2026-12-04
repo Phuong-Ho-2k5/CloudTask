@@ -1,0 +1,25 @@
+{
+  "$kind": "http-request",
+  "name": "signup-A",
+  "order": 3000,
+  "method": "POST",
+  "url": "{{baseUrl}}/api/auth/sign-up/email",
+  "headers": {
+    "Origin": "{{baseUrl}}",
+    "Content-Type": "application/json"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "body": {
+    "type": "json",
+    "content": "{\"name\":\"Local check A\",\"email\":\"{{emailA}}\",\"password\":\"Local-checks-only-2026!\"}"
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 200', () => pm.response.to.have.status(200));\nconst cookie = pm.response.headers.get('set-cookie'); pm.test('HttpOnly session cookie', () => pm.expect(cookie).to.include('HttpOnly')); if(cookie) pm.collectionVariables.set('cookieA', cookie.split(';')[0]);"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "$kind": "http-request",
+  "name": "other-user-cannot-update",
+  "order": 8000,
+  "method": "PATCH",
+  "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+  "headers": {
+    "Origin": "{{baseUrl}}",
+    "Cookie": "{{cookieB}}",
+    "Content-Type": "application/json"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "body": {
+    "type": "json",
+    "content": "{\"title\":\"Forbidden\"}"
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 404', () => pm.response.to.have.status(404));\n"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "$kind": "collection",
+  "name": "CloudTask local regression",
+  "variables": {
+    "baseUrl": "http://localhost:8788",
+    "cookieA": "",
+    "cookieB": "",
+    "taskId": ""
+  },
+  "auth": {
+    "type": "noauth"
+  }
+}

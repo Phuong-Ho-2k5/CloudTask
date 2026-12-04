@@ -5,6 +5,7 @@ node_modules/
 dist/
 build/
 coverage/
+api/data/
 
 # Local configuration and secrets
 .env

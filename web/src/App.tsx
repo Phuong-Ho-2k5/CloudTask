@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { auth } from './lib/demo-auth';
+import { auth } from './lib/auth-client';
 import { AuthScreen } from './features/auth/AuthScreen';
 import { Dashboard } from './features/dashboard/Dashboard';
 

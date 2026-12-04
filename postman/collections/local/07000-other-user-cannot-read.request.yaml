@@ -1,0 +1,21 @@
+{
+  "$kind": "http-request",
+  "name": "other-user-cannot-read",
+  "order": 7000,
+  "method": "GET",
+  "url": "{{baseUrl}}/api/tasks",
+  "headers": {
+    "Origin": "{{baseUrl}}",
+    "Cookie": "{{cookieB}}"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 200', () => pm.response.to.have.status(200));\npm.test('Account B cannot see task A', () => pm.expect(pm.response.json().items.some(t => t.id === pm.collectionVariables.get('taskId'))).to.eql(false));"
+    }
+  ]
+}

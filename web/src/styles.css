@@ -1539,9 +1539,3 @@ img {
 .header-date > img {
   filter: saturate(0.35) brightness(0.8);
 }
-.demo-notice {
-  margin: 0 0 14px;
-  color: var(--muted, #6b6663);
-  font-size: 12px;
-  line-height: 1.6;
-}

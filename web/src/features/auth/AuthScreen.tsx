@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { auth } from '../../lib/demo-auth';
+import { auth } from '../../lib/auth-client';
 import { loginAssets, registerAssets } from '../../lib/design';
 import { Img } from '../../components/Img';
 
@@ -35,6 +35,7 @@ export function AuthScreen({ onSuccess, expired }: { onSuccess: () => Promise<vo
           USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'Email này đã được đăng ký.',
           PASSWORD_TOO_SHORT: 'Mật khẩu phải có ít nhất 8 ký tự.',
           PASSWORD_TOO_LONG: 'Mật khẩu quá dài.',
+          INVALID_NAME: 'Tên hiển thị phải dài từ 1 đến 100 ký tự.',
           TOO_MANY_REQUESTS: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau.',
         };
         setError(messages[result.error.code ?? ''] || 'Không thể xác thực. Vui lòng thử lại.');
@@ -42,7 +43,7 @@ export function AuthScreen({ onSuccess, expired }: { onSuccess: () => Promise<vo
       }
       await onSuccess();
     } catch {
-      setError('Không mở được bản demo. Vui lòng thử lại.');
+      setError('Không thể kết nối máy chủ. Vui lòng thử lại.');
     } finally {
       setBusy(false);
     }
@@ -68,8 +69,7 @@ export function AuthScreen({ onSuccess, expired }: { onSuccess: () => Promise<vo
               ? 'Một nơi cho mọi công việc của bạn.'
               : 'Chào bạn, cùng bắt đầu một ngày hiệu quả.'}
           </p>
-          <p className="demo-notice">Bản demo giao diện. Dữ liệu chỉ nằm trong trình duyệt này; không nhập mật khẩu thật.</p>
-          {expired && <p className="notice">Phiên demo đã đóng. Vui lòng mở lại.</p>}
+          {expired && <p className="notice">Phiên đã hết hạn. Vui lòng đăng nhập lại.</p>}
           {error && (
             <p role="alert" className="error-banner">
               {error}

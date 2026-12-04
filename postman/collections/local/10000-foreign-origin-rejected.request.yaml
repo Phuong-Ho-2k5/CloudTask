@@ -1,0 +1,26 @@
+{
+  "$kind": "http-request",
+  "name": "foreign-origin-rejected",
+  "order": 10000,
+  "method": "POST",
+  "url": "{{baseUrl}}/api/tasks",
+  "headers": {
+    "Origin": "https://untrusted.example",
+    "Cookie": "{{cookieA}}",
+    "Content-Type": "application/json"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "body": {
+    "type": "json",
+    "content": "{\"title\":\"Forbidden\"}"
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 403', () => pm.response.to.have.status(403));\n"
+    }
+  ]
+}
