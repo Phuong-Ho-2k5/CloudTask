@@ -1,0 +1,26 @@
+{
+  "$kind": "http-request",
+  "name": "signout-B",
+  "order": 17000,
+  "method": "POST",
+  "url": "{{baseUrl}}/api/auth/sign-out",
+  "headers": {
+    "Origin": "{{baseUrl}}",
+    "Cookie": "{{cookieB}}",
+    "Content-Type": "application/json"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "body": {
+    "type": "json",
+    "content": "{}"
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 200', () => pm.response.to.have.status(200));\n"
+    }
+  ]
+}

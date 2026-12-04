@@ -1,0 +1,25 @@
+{
+  "$kind": "http-request",
+  "name": "health",
+  "order": 1000,
+  "method": "GET",
+  "url": "{{baseUrl}}/api/health",
+  "headers": {
+    "Origin": "{{baseUrl}}"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "scripts": [
+    {
+      "type": "beforeRequest",
+      "language": "text/javascript",
+      "code": "const id = pm.variables.replaceIn('{{$guid}}'); pm.collectionVariables.set('emailA', 'local-a-' + id + '@example.com'); pm.collectionVariables.set('emailB', 'local-b-' + id + '@example.com');"
+    },
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 200', () => pm.response.to.have.status(200));\npm.test('SQLite health is ready', () => pm.expect(pm.response.json()).to.eql({ok:true}));"
+    }
+  ]
+}

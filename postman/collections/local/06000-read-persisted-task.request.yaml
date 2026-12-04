@@ -1,0 +1,21 @@
+{
+  "$kind": "http-request",
+  "name": "read-persisted-task",
+  "order": 6000,
+  "method": "GET",
+  "url": "{{baseUrl}}/api/tasks",
+  "headers": {
+    "Origin": "{{baseUrl}}",
+    "Cookie": "{{cookieA}}"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 200', () => pm.response.to.have.status(200));\npm.test('Created task persists', () => pm.expect(pm.response.json().items.some(t => t.id === pm.collectionVariables.get('taskId'))).to.eql(true)); pm.test('Private response is not cached', () => pm.expect(pm.response.headers.get('cache-control')).to.eql('no-store'));"
+    }
+  ]
+}

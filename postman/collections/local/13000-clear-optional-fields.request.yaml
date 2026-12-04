@@ -1,0 +1,26 @@
+{
+  "$kind": "http-request",
+  "name": "clear-optional-fields",
+  "order": 13000,
+  "method": "PATCH",
+  "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+  "headers": {
+    "Origin": "{{baseUrl}}",
+    "Cookie": "{{cookieA}}",
+    "Content-Type": "application/json"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "body": {
+    "type": "json",
+    "content": "{\"description\":null,\"dueDate\":null}"
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 200', () => pm.response.to.have.status(200));\npm.test('Clears optional fields and keeps title', () => { const task = pm.response.json().item; pm.expect(task.title).to.eql('Local API check'); pm.expect(task.description).to.eql(null); pm.expect(task.dueDate).to.eql(null); });"
+    }
+  ]
+}

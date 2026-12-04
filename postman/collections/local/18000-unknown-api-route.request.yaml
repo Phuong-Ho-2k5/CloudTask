@@ -1,0 +1,20 @@
+{
+  "$kind": "http-request",
+  "name": "unknown-api-route",
+  "order": 18000,
+  "method": "GET",
+  "url": "{{baseUrl}}/api/unknown-route",
+  "headers": {
+    "Origin": "{{baseUrl}}"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 404', () => pm.response.to.have.status(404));\npm.test('Unknown API returns JSON, not SPA HTML', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+    }
+  ]
+}

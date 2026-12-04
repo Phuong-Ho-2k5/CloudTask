@@ -1,0 +1,26 @@
+{
+  "$kind": "http-request",
+  "name": "complete-task",
+  "order": 12000,
+  "method": "PATCH",
+  "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+  "headers": {
+    "Origin": "{{baseUrl}}",
+    "Cookie": "{{cookieA}}",
+    "Content-Type": "application/json"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "body": {
+    "type": "json",
+    "content": "{\"status\":\"done\"}"
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 200', () => pm.response.to.have.status(200));\npm.test('Completed task no longer overdue', () => { pm.expect(pm.response.json().item.status).to.eql('done'); pm.expect(pm.response.json().item.overdue).to.eql(false); });"
+    }
+  ]
+}

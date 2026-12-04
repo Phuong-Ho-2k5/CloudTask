@@ -1,0 +1,20 @@
+{
+  "$kind": "http-request",
+  "name": "unauthenticated",
+  "order": 2000,
+  "method": "GET",
+  "url": "{{baseUrl}}/api/tasks",
+  "headers": {
+    "Origin": "{{baseUrl}}"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 401', () => pm.response.to.have.status(401));\n"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "$kind": "http-request",
+  "name": "invalid-title-rejected",
+  "order": 11000,
+  "method": "POST",
+  "url": "{{baseUrl}}/api/tasks",
+  "headers": {
+    "Origin": "{{baseUrl}}",
+    "Cookie": "{{cookieA}}",
+    "Content-Type": "application/json"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "body": {
+    "type": "json",
+    "content": "{\"title\":\"   \"}"
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 400', () => pm.response.to.have.status(400));\n"
+    }
+  ]
+}

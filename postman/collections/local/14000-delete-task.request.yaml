@@ -1,0 +1,21 @@
+{
+  "$kind": "http-request",
+  "name": "delete-task",
+  "order": 14000,
+  "method": "DELETE",
+  "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+  "headers": {
+    "Origin": "{{baseUrl}}",
+    "Cookie": "{{cookieA}}"
+  },
+  "settings": {
+    "disableCookies": true
+  },
+  "scripts": [
+    {
+      "type": "afterResponse",
+      "language": "text/javascript",
+      "code": "pm.test('HTTP 204', () => pm.response.to.have.status(204));\npm.test('204 has no body', () => pm.expect(pm.response.text()).to.eql(''));"
+    }
+  ]
+}
