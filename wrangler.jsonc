@@ -1,0 +1,30 @@
+{
+  "$schema": "./api/node_modules/wrangler/config-schema.json",
+  "name": "cloudtask",
+  "main": "api/src/worker.ts",
+  "compatibility_date": "2026-12-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "send_metrics": false,
+  "assets": {
+    "directory": "./web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cloudtask-db",
+      "migrations_dir": "./api/migrations"
+    }
+  ],
+  "vars": {
+    "APP_ORIGIN": "http://localhost:8787"
+  },
+  "secrets": {
+    "required": ["BETTER_AUTH_SECRET"]
+  },
+  "dev": {
+    "ip": "127.0.0.1",
+    "port": 8787
+  }
+}

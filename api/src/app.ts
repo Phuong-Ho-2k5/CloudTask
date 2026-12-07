@@ -12,8 +12,8 @@ export function createApp(options: AppOptions) {
     await next();
     context.header('Cache-Control', 'no-store');
   });
-  app.get('/api/health', (context) => {
-    const result = health(options.database);
+  app.get('/api/health', async (context) => {
+    const result = await health(options.database);
     return context.json(result, result.ok ? 200 : 503);
   });
   app.all('/api/auth/*', (context) => auth.handler(context.req.raw));

@@ -1,0 +1,3 @@
+# Local Wrangler secrets. Keep the real .dev.vars file out of Git.
+# Generate a random secret of at least 32 characters; see README.md.
+BETTER_AUTH_SECRET=

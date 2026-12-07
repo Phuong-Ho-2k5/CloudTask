@@ -1,6 +1,6 @@
-import type { DatabaseSync } from 'node:sqlite';
+import { getRow, type Database } from './db/queries.ts';
 
-export function health(database: DatabaseSync): { ok: boolean } {
-  try { database.prepare('SELECT 1').get(); return { ok: true }; }
+export async function health(database: Database): Promise<{ ok: boolean }> {
+  try { await getRow(database, 'SELECT 1'); return { ok: true }; }
   catch { return { ok: false }; }
 }

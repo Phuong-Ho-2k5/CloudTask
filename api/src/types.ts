@@ -1,7 +1,7 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { Database } from './db/queries.ts';
 
 export interface AppOptions {
-  database: DatabaseSync;
+  database: Database;
   origin: string;
   secret: string;
   now?: () => Date;
