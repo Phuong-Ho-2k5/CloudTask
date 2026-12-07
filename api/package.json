@@ -10,8 +10,12 @@
     "dev": "node --watch src/server.ts",
     "start": "node src/server.ts",
     "build": "tsc --noEmit",
-    "test": "node --test --test-concurrency=1 test/api.test.ts",
-    "db:migrate": "node src/migrate.ts"
+    "test": "node --test --test-concurrency=1 test/api.test.ts test/d1.test.ts test/worker.test.ts",
+    "test:worker": "node --test --test-concurrency=1 test/d1.test.ts test/worker.test.ts",
+    "dev:worker": "wrangler dev --config ../wrangler.jsonc",
+    "build:worker": "wrangler deploy --dry-run --config ../wrangler.jsonc --outdir ../.local/worker-build",
+    "db:migrate": "node src/migrate.ts",
+    "db:migrate:d1": "wrangler d1 migrations apply cloudtask-db --local --config ../wrangler.jsonc"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",
@@ -19,7 +23,10 @@
     "hono": "4.13.23"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261203.1",
     "@types/node": "24.19.4",
-    "typescript": "7.0.2"
+    "miniflare": "5.20261201.0-beta",
+    "typescript": "7.0.2",
+    "wrangler": "4.171.0"
   }
 }
