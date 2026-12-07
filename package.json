@@ -6,6 +6,7 @@
   "engines": { "node": ">=24 <25" },
   "scripts": {
     "setup": "node scripts/setup-local.mjs",
+    "secret:cloudflare": "node scripts/setup-cloudflare-secret.mjs",
     "dev": "node scripts/dev.mjs",
     "dev:api": "npm --prefix api run dev",
     "dev:web": "npm --prefix web run dev",
