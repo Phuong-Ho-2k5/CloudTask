@@ -7,7 +7,8 @@
     "dev": "vite --host 127.0.0.1 --strictPort",
     "build": "tsc --noEmit && vite build --logLevel warn",
     "preview": "vite preview --host 127.0.0.1 --strictPort",
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:cloudflare": "playwright test --config playwright.cloudflare.config.ts"
   },
   "dependencies": {
     "@fontsource/inter": "5.3.0",
