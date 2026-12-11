@@ -27,3 +27,4 @@ Desktop.ini
 .superpowers/
 test-results/
 playwright-report/
+tmp/

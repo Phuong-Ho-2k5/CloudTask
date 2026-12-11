@@ -1,0 +1,691 @@
+\section{Cấu hình và vận hành ứng dụng}
+
+Chương này trình bày cách cấu hình, chạy CloudTask
+với Workers/D1 trên máy và triển khai ứng dụng lên Cloudflare.
+
+\subsection{Cloudflare Workers và D1 trên môi trường local}
+
+\subsubsection{Môi trường và cấu hình sử dụng}
+
+Nhóm sử dụng Node.js 24 và npm để cài đặt, build và chạy
+ứng dụng. Các lệnh trong chương này được thực hiện bằng
+PowerShell tại thư mục gốc \texttt{CloudTask}.
+Ở lần chạy đầu tiên, thực hiện:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+npm run setup
+\end{lstlisting}
+
+Script cài dependency trong hai thư mục \texttt{api}, \texttt{web}
+và chuẩn bị cấu hình cho chế độ Node.js/SQLite.
+Để chạy Workers/D1 local, nhóm tạo thêm file \texttt{.dev.vars}
+cạnh \path{wrangler.jsonc}. Lệnh sau tạo secret ngẫu nhiên
+khi file chưa tồn tại và giữ nguyên file đã có:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+node -e "const fs = require('node:fs'); if (!fs.existsSync('.dev.vars')) fs.writeFileSync('.dev.vars', 'BETTER_AUTH_SECRET=' + require('node:crypto').randomBytes(32).toString('hex') + '\n', { flag: 'wx' });"
+\end{lstlisting}
+
+File \texttt{.dev.vars} được Git bỏ qua và chỉ dùng cho
+môi trường local. Secret triển khai lên Cloudflare được
+chuẩn bị riêng ở mục 4.2.
+
+File \path{wrangler.jsonc} tại thư mục gốc xác định
+các thành phần của mô hình Workers/D1.
+Cấu hình hiện tại của dự án như sau:
+
+\begin{lstlisting}[style=cloudtaskcode]
+{
+  "$schema": "./api/node_modules/wrangler/config-schema.json",
+  "name": "cloudtask",
+  "main": "api/src/worker.ts",
+  "compatibility_date": "2026-12-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "send_metrics": false,
+  "assets": {
+    "directory": "./web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cloudtask-db",
+      "migrations_dir": "./api/migrations"
+    }
+  ],
+  "vars": {
+    "APP_ORIGIN": "http://localhost:8787"
+  },
+  "secrets": {
+    "required": ["BETTER_AUTH_SECRET"]
+  },
+  "dev": {
+    "ip": "127.0.0.1",
+    "port": 8787
+  }
+}
+\end{lstlisting}
+
+\Needspace{5\baselineskip}
+Các trường quan trọng trong cấu hình gồm
+\cite{cloudflare-wrangler-config}:
+
+\begin{itemize}[leftmargin=*,itemsep=4pt]
+    \item \textbf{\texttt{name} và \texttt{main}:}
+    đặt tên Worker là \texttt{cloudtask} và chỉ định
+    \path{api/src/worker.ts} làm điểm vào xử lý request.
+
+    \item \textbf{\path{compatibility_date} và \path{compatibility_flags}:}
+    \path{compatibility_date} chọn ngày làm mốc cho hành vi
+    của runtime, giúp giữ tính tương thích của ứng dụng;
+    \texttt{nodejs\_compat} bật các API Node.js được Workers hỗ trợ.
+
+    \item \textbf{\path{assets.directory}:}
+    trỏ tới \texttt{./web/dist}, nơi chứa các file HTML, CSS
+    và JavaScript do Vite tạo ra để Workers Static Assets
+    phục vụ giao diện \cite{cloudflare-workers-static-assets}.
+
+    \item \textbf{\path{assets.not_found_handling}:}
+    giá trị \path{single-page-application} cho phép trả về
+    \texttt{index.html} khi đường dẫn không khớp với file tĩnh,
+    hỗ trợ định tuyến phía giao diện.
+
+    \item \textbf{\path{assets.run_worker_first}:}
+    giá trị \texttt{["/api/*"]} chuyển các request API
+    đến Worker trước khi xử lý tài nguyên tĩnh.
+    Giao diện và API được truy cập trên cùng origin.
+
+    \item \textbf{\path{d1_databases.binding}:}
+    đặt tên binding là \texttt{DB}; backend truy cập
+    database D1 thông qua \texttt{env.DB}.
+
+    \item \textbf{\path{database_name} và \path{migrations_dir}:}
+    xác định database \texttt{cloudtask-db} và thư mục
+    \path{./api/migrations} chứa hai file SQL khởi tạo
+    cấu trúc dữ liệu.
+
+    \item \textbf{\path{vars.APP_ORIGIN}:}
+    đặt origin của ứng dụng local là
+    \path{http://localhost:8787}, dùng trong cấu hình
+    xác thực và kiểm tra origin của request.
+
+    \item \textbf{\path{secrets.required}:}
+    khai báo secret bắt buộc \path{BETTER_AUTH_SECRET}.
+    Giá trị được đọc từ file \texttt{.dev.vars} khi chạy local,
+    không ghi trực tiếp trong cấu hình; file này được Git
+    bỏ qua theo \texttt{.gitignore}
+    \cite{cloudflare-secrets}. Backend yêu cầu secret dài
+    ít nhất 32 ký tự; Wrangler hiển thị dưới dạng \texttt{(hidden)}.
+
+    \item \textbf{\texttt{dev.ip} và \texttt{dev.port}:}
+    cấu hình server local lắng nghe tại
+    \path{127.0.0.1:8787}.
+\end{itemize}
+
+Các thao tác dưới đây sử dụng D1 local tại
+\path{.local/migration-demo}. Tham số \texttt{--persist-to}
+chỉ định cùng thư mục lưu dữ liệu cho các lệnh migration,
+chạy Worker và truy vấn. Thư mục riêng này cho phép
+khởi tạo database mới mà vẫn giữ dữ liệu phát triển
+trong \path{.wrangler/state/}
+\cite{cloudflare-d1-local,cloudflare-wrangler}.
+
+\subsubsection{Khởi tạo D1 local bằng migration}
+
+Nhóm áp dụng migration vào database local mới bằng lệnh:
+
+\begin{lstlisting}[style=cloudtaskcode]
+node api/node_modules/wrangler/bin/wrangler.js d1 migrations apply cloudtask-db --local --config ./wrangler.jsonc --persist-to ./.local/migration-demo
+\end{lstlisting}
+
+Tham số \texttt{--local} chọn database trên máy,
+\texttt{--config} chọn cấu hình tại thư mục gốc,
+còn \texttt{--persist-to} xác định nơi lưu trạng thái D1.
+Wrangler liệt kê hai migration chưa được áp dụng và yêu cầu
+xác nhận trước khi thực hiện \cite{cloudflare-d1-migrations}.
+
+Sau khi xác nhận, \texttt{0001\_auth.sql} tạo các bảng
+\texttt{user}, \texttt{account}, \texttt{session} và
+\texttt{verification}. Tiếp theo, \path{0002_tasks.sql}
+tạo bảng \texttt{tasks} cùng chỉ mục phục vụ truy vấn
+công việc. Cả hai migration đều hoàn tất thành công
+(Hình~\ref{fig:cloudtask-local-migrations}).
+Ảnh ghi lại lần thực hiện bằng \texttt{npx wrangler}; trong
+phần hướng dẫn, nhóm gọi trực tiếp bản Wrangler đã cài
+trong \texttt{api} để thống nhất phiên bản công cụ.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Migrate_DB.png}
+    \caption{Áp dụng hai migration thành công trên D1 local}
+    \label{fig:cloudtask-local-migrations}
+\end{figure}
+
+D1 ghi nhận những migration đã thực hiện.
+Vì vậy, khi chạy lại trên cùng thư mục lưu trữ,
+Wrangler chỉ áp dụng các migration còn thiếu.
+Dữ liệu và lịch sử migration được lưu tại
+\path{.local/migration-demo}, độc lập với SQLite
+\path{api/data/cloudtask.sqlite} của chế độ Node.js.
+
+\subsubsection{Build giao diện và khởi động Worker}
+
+Trước khi chạy Worker, nhóm tạo bản build của giao diện:
+
+\begin{lstlisting}[style=cloudtaskcode]
+npm --prefix web run build
+\end{lstlisting}
+
+Script kiểm tra kiểu bằng \texttt{tsc --noEmit},
+sau đó build bằng Vite. Lệnh hoàn tất mà không báo lỗi
+(Hình~\ref{fig:cloudtask-local-build}).
+Bản build được lưu trong \texttt{web/dist}
+để Workers Static Assets phục vụ giao diện.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Build.png}
+    \caption{Kiểm tra kiểu dữ liệu bằng TypeScript và build giao diện bằng Vite}
+    \label{fig:cloudtask-local-build}
+\end{figure}
+
+Nhóm khởi động Worker bằng Wrangler đã cài trong dự án,
+đồng thời chọn đúng thư mục dữ liệu vừa khởi tạo:
+
+\begin{lstlisting}[style=cloudtaskcode]
+node api/node_modules/wrangler/bin/wrangler.js dev --config ./wrangler.jsonc --persist-to ./.local/migration-demo
+\end{lstlisting}
+
+Trong Hình~\ref{fig:cloudtask-local-worker}, Wrangler
+nhận binding \texttt{env.DB} của \texttt{cloudtask-db}
+và nạp \texttt{APP\_ORIGIN} cùng secret xác thực.
+Dòng \texttt{Ready on http://127.0.0.1:8787}
+xác nhận server đã sẵn sàng nhận request.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Worker.png}
+    \caption{Worker chạy local với binding DB và cổng 8787}
+    \label{fig:cloudtask-local-worker}
+\end{figure}
+
+Ứng dụng được truy cập bằng \path{http://localhost:8787},
+khớp với \texttt{APP\_ORIGIN}. Địa chỉ \texttt{127.0.0.1}
+trong terminal là địa chỉ lắng nghe của server trên máy.
+
+\Needspace{6\baselineskip}
+\subsubsection{Kiểm tra kết nối Worker và D1 local}
+
+Khi Worker đang chạy, nhóm mở terminal PowerShell khác
+và gửi request đến endpoint kiểm tra trạng thái:
+
+\begin{lstlisting}[style=cloudtaskcode]
+curl.exe -i http://localhost:8787/api/health
+\end{lstlisting}
+
+Endpoint thực hiện truy vấn \texttt{SELECT 1} qua
+binding \texttt{DB}. Kết quả ở
+Hình~\ref{fig:cloudtask-local-health} gồm HTTP 200,
+\texttt{Content-Type: application/json},
+\texttt{Cache-Control: no-store} và nội dung
+\texttt{\{"ok":true\}}.
+Response này xác nhận Worker truy vấn D1 local thành công.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/check_health.png}
+    \caption{Health check trả HTTP 200 và kết quả truy vấn D1 thành công}
+    \label{fig:cloudtask-local-health}
+\end{figure}
+
+% Keep the query, explanation and matching screenshot together.
+\Needspace{6\baselineskip}
+\subsubsection{Đối chiếu công việc trên giao diện với D1}
+
+Sau khi đăng nhập trên giao diện local, nhóm tạo công việc
+có tiêu đề ``Tạo Database'', trạng thái chưa hoàn thành
+và ngày đến hạn 12/12/2026.
+Để đối chiếu bản ghi đã lưu, nhóm truy vấn D1 local bằng lệnh:
+
+\begin{lstlisting}[style=cloudtaskcode]
+node api/node_modules/wrangler/bin/wrangler.js d1 execute cloudtask-db --local --config ./wrangler.jsonc --persist-to ./.local/migration-demo --command "SELECT id, title, status, due_date FROM tasks ORDER BY created_at DESC LIMIT 5"
+\end{lstlisting}
+
+Lệnh truy vấn sử dụng cùng cấu hình và thư mục lưu dữ liệu
+với Worker đang chạy. Hình~\ref{fig:cloudtask-local-d1-data}
+cho thấy bản ghi có tiêu đề ``Tạo Database'',
+\texttt{status = todo} và \texttt{due\_date = 2026-12-12},
+khớp với công việc được hiển thị trên dashboard.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/create-task.png}
+    \caption{Công việc trên giao diện khớp với bản ghi được truy vấn từ D1 local}
+    \label{fig:cloudtask-local-d1-data}
+\end{figure}
+
+\subsection{Triển khai ứng dụng lên Cloudflare}
+
+Để triển khai CloudTask lên Cloudflare, cần có tài khoản
+Cloudflare để quản lý Worker và database D1.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/cloudflare-account-signup.png}
+    \caption{Giao diện tạo tài khoản và đăng nhập Cloudflare}
+    \label{fig:cloudflare-account-signup}
+\end{figure}
+
+\subsubsection{Kết nối Wrangler với tài khoản Cloudflare}
+
+Trước khi tạo tài nguyên trên Cloudflare, cần cấp quyền cho
+Wrangler truy cập tài khoản. Từ thư mục gốc \texttt{CloudTask},
+mở PowerShell và chạy bản Wrangler đã cài trong dự án:
+
+\begin{lstlisting}[style=cloudtaskcode]
+node api/node_modules/wrangler/bin/wrangler.js login
+\end{lstlisting}
+
+Lệnh \texttt{login} mở trình duyệt để xác thực bằng OAuth.
+Đăng nhập tài khoản Cloudflare và chấp thuận yêu cầu cấp quyền
+cho Wrangler. Nếu trình duyệt không tự mở, sử dụng liên kết
+được hiển thị trong terminal \cite{cloudflare-wrangler-auth}.
+
+Sau khi hoàn tất cấp quyền, kiểm tra tài khoản đang được sử dụng:
+
+\begin{lstlisting}[style=cloudtaskcode]
+node api/node_modules/wrangler/bin/wrangler.js whoami
+\end{lstlisting}
+
+Lệnh \texttt{whoami} hiển thị tên tài khoản và
+\texttt{Account ID} để đối chiếu khi cấu hình triển khai.
+Wrangler đã đăng nhập thành công và nhận diện tài khoản
+đang sử dụng (Hình~\ref{fig:cloudflare-wrangler-login}).
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/cloudflare-login.png}
+    \caption{Đăng nhập Wrangler và kiểm tra tài khoản bằng lệnh whoami}
+    \label{fig:cloudflare-wrangler-login}
+\end{figure}
+
+Trên Dashboard ở Hình~\ref{fig:cloudflare-dashboard},
+truy cập \textit{Compute} để quản lý Worker và
+\textit{Storage \& databases} để quản lý D1.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Cloudflare-dashboard.png}
+    \caption{Giao diện quản lý tài nguyên trên Cloudflare Dashboard}
+    \label{fig:cloudflare-dashboard}
+\end{figure}
+
+Tài khoản sử dụng subdomain \texttt{neon-workers-seminar}.
+Với Worker tên \texttt{cloudtask}, URL dự kiến là
+\path{https://cloudtask.neon-workers-seminar.workers.dev}
+\cite{cloudflare-workers-dev}. Địa chỉ này được dùng
+để cấu hình \path{APP_ORIGIN} cho môi trường cloud.
+
+\Needspace{6\baselineskip}
+\subsubsection{Tạo D1 remote và cấu hình binding}
+
+Trên Dashboard, vào \textit{Storage \& databases},
+mở D1, chọn \textit{Create Database} và đặt tên
+\texttt{cloudtask-db}. Database sau khi tạo có tên
+và mã định danh như Hình~\ref{fig:cloudflare-d1-remote}.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Create-Cloudflare-DB.png}
+    \caption{Database cloudtask-db được tạo trên Cloudflare D1}
+    \label{fig:cloudflare-d1-remote}
+\end{figure}
+
+Cấu hình kết nối D1 remote được đặt trong
+\path{wrangler.production.jsonc} tại thư mục gốc,
+tách với cấu hình local trong \path{wrangler.jsonc}.
+Giữ các trường \texttt{name}, \texttt{main}, \texttt{assets},
+\path{compatibility_date}, \path{compatibility_flags} và
+\texttt{secrets} như cấu hình local. Trong file production,
+nhóm bổ sung thông tin tài khoản, D1 remote và thay
+\path{APP_ORIGIN} bằng URL HTTPS của ứng dụng:
+
+\begin{lstlisting}[style=cloudtaskcode]
+{
+  "account_id": "972c3241f040b874467a8f6eabc8df97",
+  "workers_dev": true,
+  "vars": {
+    "APP_ORIGIN": "https://cloudtask.neon-workers-seminar.workers.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cloudtask-db",
+      "database_id": "5ebfe913-1101-45d6-996a-36115362add8",
+      "migrations_dir": "./api/migrations"
+    }
+  ]
+}
+\end{lstlisting}
+
+\Needspace{6\baselineskip}
+Các trường quan trọng gồm \cite{cloudflare-wrangler-config}:
+
+\begin{itemize}[leftmargin=*,itemsep=4pt]
+    \item \textbf{\path{account_id}:}
+    mã tài khoản Cloudflare, lấy từ kết quả \texttt{whoami}.
+
+    \item \textbf{\path{workers_dev} và \path{vars.APP_ORIGIN}:}
+    cho phép truy cập qua subdomain \path{workers.dev} và
+    khai báo origin HTTPS dùng cho xác thực. Khi triển khai
+    sang tài khoản khác, cần cập nhật origin theo URL thực tế.
+
+    \item \textbf{\texttt{binding}:}
+    tên liên kết \texttt{DB}, dùng để truy cập D1
+    qua \texttt{env.DB} trong backend.
+
+    \item \textbf{\path{database_name}:}
+    tên database \texttt{cloudtask-db} đã tạo trên Dashboard.
+
+    \item \textbf{\path{database_id}:}
+    mã định danh của D1 remote, lấy từ Dashboard.
+
+    \item \textbf{\path{migrations_dir}:}
+    thư mục \path{./api/migrations} chứa các file SQL
+    khởi tạo cấu trúc dữ liệu.
+\end{itemize}
+
+\Needspace{6\baselineskip}
+Kiểm tra thông tin database bằng cấu hình production.
+Các lệnh PowerShell dưới đây dùng dấu \texttt{\textasciigrave} để nối dòng:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+node api/node_modules/wrangler/bin/wrangler.js d1 info cloudtask-db `
+  --config ./wrangler.production.jsonc
+\end{lstlisting}
+
+Tên database và ID trả về khớp với cấu hình đã khai báo
+(Hình~\ref{fig:cloudflare-d1-info}).
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Cloudflare-DB-Checking.png}
+    \caption{Kiểm tra thông tin D1 remote bằng Wrangler}
+    \label{fig:cloudflare-d1-info}
+\end{figure}
+
+\Needspace{6\baselineskip}
+Tiếp theo, kiểm tra khả năng thực thi truy vấn trên D1 remote:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+node api/node_modules/wrangler/bin/wrangler.js d1 execute cloudtask-db `
+  --remote --config ./wrangler.production.jsonc `
+  --command "SELECT 1 AS ok" --json
+\end{lstlisting}
+
+Tham số \texttt{--remote} chỉ định database trên Cloudflare.
+Kết quả \texttt{ok = 1} và \texttt{success = true}
+trong Hình~\ref{fig:cloudflare-d1-query} xác nhận truy vấn
+được thực thi thành công.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Cloudflare-DB-Checking-2.png}
+    \caption{Kết quả truy vấn kiểm tra kết nối D1 remote}
+    \label{fig:cloudflare-d1-query}
+\end{figure}
+
+\Needspace{6\baselineskip}
+\subsubsection{Chuẩn bị secret và áp dụng migration}
+
+Cấu hình production khai báo \path{BETTER_AUTH_SECRET}
+trong \path{secrets.required}. Để tạo secret riêng cho
+môi trường cloud, chạy script của dự án từ thư mục gốc:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+npm run secret:cloudflare
+\end{lstlisting}
+
+Script \path{scripts/setup-cloudflare-secret.mjs} tạo chuỗi
+ngẫu nhiên 64 ký tự và lưu vào
+\path{.local/cloudflare-deploy/secrets.json}.
+Nếu file đã có secret hợp lệ, script giữ nguyên giá trị.
+
+File \texttt{secrets.json} có cấu trúc như sau;
+giá trị secret được che trong báo cáo:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+{
+  "BETTER_AUTH_SECRET": "<REDACTED>"
+}
+\end{lstlisting}
+
+Script thông báo tạo file thành công
+(Hình~\ref{fig:cloudflare-secret-created}).
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Create-Secret.png}
+    \caption{Chuẩn bị secret riêng cho môi trường cloud}
+    \label{fig:cloudflare-secret-created}
+\end{figure}
+
+File secret nằm trong thư mục \texttt{.local/}, được Git
+bỏ qua theo cấu hình \texttt{.gitignore}. Khi triển khai Worker, Wrangler đọc file
+này qua tham số \texttt{--secrets-file} để đưa secret lên
+Cloudflare \cite{cloudflare-secrets}.
+
+\Needspace{6\baselineskip}
+Tiếp theo, áp dụng các migration của dự án lên D1 remote:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+node api/node_modules/wrangler/bin/wrangler.js d1 migrations apply cloudtask-db `
+  --remote --config ./wrangler.production.jsonc
+\end{lstlisting}
+
+Wrangler liệt kê hai file SQL cần áp dụng và yêu cầu xác nhận.
+Trong đó, \texttt{0001\_auth.sql} tạo các bảng xác thực;
+\texttt{0002\_tasks.sql} tạo bảng công việc cùng chỉ mục.
+Hình~\ref{fig:cloudflare-remote-migrations} cho thấy
+\texttt{Resource location: remote} và cả hai migration
+đều hoàn tất thành công \cite{cloudflare-d1-migrations}.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Cloudflare-DB-Migration.png}
+    \caption{Áp dụng hai migration thành công trên D1 remote}
+    \label{fig:cloudflare-remote-migrations}
+\end{figure}
+
+\Needspace{6\baselineskip}
+Kiểm tra cấu trúc database sau migration bằng truy vấn
+danh sách bảng:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+node api/node_modules/wrangler/bin/wrangler.js d1 execute cloudtask-db `
+  --remote --config ./wrangler.production.jsonc `
+  --command "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+\end{lstlisting}
+
+Hình~\ref{fig:cloudflare-remote-tables} cho thấy các bảng \texttt{user}, \texttt{account},
+\texttt{session}, \texttt{verification} và \texttt{tasks},
+cùng bảng \path{d1_migrations} lưu lịch sử migration.
+Cấu trúc dữ liệu trên D1 remote đã được khởi tạo
+để sử dụng khi triển khai Worker.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,trim=0bp 0bp 432bp 36bp,clip]{Images/Cloudflare-DB-Tables.png}
+    \caption{Danh sách bảng trên D1 remote sau khi áp dụng migration}
+    \label{fig:cloudflare-remote-tables}
+\end{figure}
+
+\Needspace{6\baselineskip}
+\subsubsection{Build và triển khai ứng dụng lên Cloudflare}
+
+Sau khi chuẩn bị D1 remote và secret, build ứng dụng
+từ thư mục gốc dự án:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+npm run build
+\end{lstlisting}
+
+Script dùng TypeScript để kiểm tra kiểu dữ liệu ở backend và giao diện,
+sau đó dùng Vite tạo bản build trong \texttt{web/dist}.
+Quá trình build hoàn tất mà không báo lỗi
+(Hình~\ref{fig:cloudflare-production-build}).
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Cloudflare-build.png}
+    \caption{Build backend và giao diện trước khi triển khai}
+    \label{fig:cloudflare-production-build}
+\end{figure}
+
+Kiểm tra bundle của Worker bằng cấu hình production:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+node api/node_modules/wrangler/bin/wrangler.js deploy --dry-run `
+  --config ./wrangler.production.jsonc `
+  --outdir ./.local/worker-build-production
+\end{lstlisting}
+
+Hình~\ref{fig:cloudflare-production-dryrun} cho thấy
+Wrangler đọc thư mục assets, nhận binding \texttt{DB}
+và biến \path{APP_ORIGIN}, rồi kết thúc với thông báo
+\texttt{--dry-run: exiting now}. Lệnh tạo bundle trên máy
+để kiểm tra trước khi upload lên Cloudflare.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,trim=0bp 0bp 429.6bp 33bp,clip]{Images/Cloudflare-DryRun.png}
+    \caption{Kiểm tra bundle của Worker với cấu hình production}
+    \label{fig:cloudflare-production-dryrun}
+\end{figure}
+
+\Needspace{6\baselineskip}
+Triển khai Worker cùng giao diện bằng lệnh:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+node api/node_modules/wrangler/bin/wrangler.js deploy `
+  --config ./wrangler.production.jsonc `
+  --secrets-file ./.local/cloudflare-deploy/secrets.json
+\end{lstlisting}
+
+Tham số \texttt{--secrets-file} đưa secret từ file JSON lên
+Worker cùng mã nguồn và tài nguyên tĩnh \cite{cloudflare-secrets}.
+Hình~\ref{fig:cloudflare-production-deploy} ghi lại kết quả
+triển khai thành công.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Cloudflare-Deploy.png}
+    \caption{Triển khai Worker và Static Assets lên Cloudflare thành công}
+    \label{fig:cloudflare-production-deploy}
+\end{figure}
+
+URL được cấp là
+\url{https://cloudtask.neon-workers-seminar.workers.dev},
+khớp với \path{APP_ORIGIN} trong cấu hình production.
+
+\Needspace{6\baselineskip}
+Trên Dashboard, vào \textit{Compute}, chọn
+\textit{Workers \& Pages}. Worker \texttt{cloudtask}
+xuất hiện trong danh sách cùng URL đã triển khai
+như Hình~\ref{fig:cloudflare-production-worker}.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Cloudflare-Workers.png}
+    \caption{Worker cloudtask xuất hiện trên Cloudflare Dashboard}
+    \label{fig:cloudflare-production-worker}
+\end{figure}
+
+\Needspace{6\baselineskip}
+Mở Worker để kiểm tra liên kết tài nguyên.
+Sơ đồ ở Hình~\ref{fig:cloudflare-production-bindings}
+hiển thị Worker \texttt{cloudtask} ở giữa, kết nối đến
+D1 \texttt{cloudtask-db} qua binding \texttt{DB}.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Cloudflare-bindings.png}
+    \caption{Liên kết Worker cloudtask với D1 qua binding DB}
+    \label{fig:cloudflare-production-bindings}
+\end{figure}
+
+Trong phần \textit{Settings}, đối chiếu
+\path{APP_ORIGIN} với URL ứng dụng và kiểm tra
+\texttt{BETTER\_AUTH\_SECRET} có kiểu \textit{Secret}.
+Hình~\ref{fig:cloudflare-production-variables} hiển thị
+nhãn \textit{Value encrypted}, cho biết giá trị secret
+được ẩn trên Dashboard. Binding \texttt{DB} trỏ đến đúng database.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Cloudflare-Variables.png}
+    \caption{Environment variables, secret và D1 binding của Worker}
+    \label{fig:cloudflare-production-variables}
+\end{figure}
+
+\Needspace{6\baselineskip}
+\subsubsection{Kiểm tra ứng dụng sau triển khai}
+
+Sau khi deploy, gửi request đến endpoint kiểm tra trạng thái
+qua URL HTTPS của ứng dụng:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+curl.exe -i -A CloudTask-Deployment-Check/1.0 `
+  https://cloudtask.neon-workers-seminar.workers.dev/api/health
+\end{lstlisting}
+
+Hình~\ref{fig:cloudflare-online-health} ghi nhận HTTP 200,
+nội dung \texttt{\{"ok":true\}} và header
+\texttt{Cache-Control: no-store}. Endpoint thực hiện truy vấn
+\texttt{SELECT 1} qua binding \texttt{DB}, xác nhận Worker
+kết nối được D1 remote.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Cloudflare-Health.png}
+    \caption{Health check qua HTTPS trả HTTP 200 và kết quả truy vấn D1 thành công}
+    \label{fig:cloudflare-online-health}
+\end{figure}
+
+\Needspace{6\baselineskip}
+Truy cập \url{https://cloudtask.neon-workers-seminar.workers.dev}
+và đăng nhập để mở dashboard.
+Hình~\ref{fig:cloudflare-online-dashboard} hiển thị
+công việc ``Viết report Cloud Computing'' ở trạng thái
+hoàn thành, với ngày đến hạn 10/12/2026.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/Cloudflare-Task_d1-1.png}
+    \caption{Công việc đã hoàn thành trên dashboard của ứng dụng online}
+    \label{fig:cloudflare-online-dashboard}
+\end{figure}
+
+Đối chiếu dữ liệu bằng cách truy vấn các công việc mới nhất
+trên D1 remote:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+$sql = "SELECT id, title, status, due_date FROM tasks " +
+       "ORDER BY created_at DESC LIMIT 5"
+node api/node_modules/wrangler/bin/wrangler.js d1 execute cloudtask-db `
+  --remote --config ./wrangler.production.jsonc --command $sql
+\end{lstlisting}
+
+Kết quả truy vấn trong Hình~\ref{fig:cloudflare-online-task-data} cho thấy bản ghi
+có cùng tiêu đề, \texttt{status = done} và
+\texttt{due\_date = 2026-12-10}, khớp với công việc
+trên dashboard. Kết quả này xác nhận dữ liệu công việc
+được lưu trên D1 remote và hiển thị lại qua giao diện online.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth,trim=0bp 0bp 468.6bp 33bp,clip]{Images/Cloudflare-Task_d1.png}
+    \caption{Bản ghi công việc trên D1 remote khớp với dashboard online}
+    \label{fig:cloudflare-online-task-data}
+\end{figure}

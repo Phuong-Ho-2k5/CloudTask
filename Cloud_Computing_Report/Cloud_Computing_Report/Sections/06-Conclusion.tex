@@ -1,0 +1,54 @@
+\section{Kết luận và hướng phát triển}
+
+\subsection{Kết quả đạt được}
+
+Đề tài đã xây dựng và triển khai ứng dụng quản lý công việc
+cá nhân CloudTask theo mô hình Serverless trên Cloudflare.
+Giao diện và API hoạt động trên cùng một origin,
+với dữ liệu được lưu trên D1 và quản lý theo từng tài khoản.
+
+Nhóm đã thiết lập quy trình chạy Workers/D1 local bằng
+Wrangler và triển khai lên cloud với cấu hình riêng.
+Các migration được áp dụng lên D1 remote; binding,
+environment variable và secret được cấu hình cho Worker.
+Ứng dụng đồng thời duy trì chế độ Node.js/SQLite
+để phục vụ phát triển và kiểm thử trên máy.
+
+Trong lần chạy kiểm thử được trình bày ở chương 5,
+28 ca kiểm thử API và 9 ca kiểm thử giao diện đều đạt.
+Kết quả này cho thấy các kịch bản xác thực, quản lý công việc,
+cách ly dữ liệu và xử lý lỗi đã kiểm tra hoạt động đúng
+trên môi trường local. Trên bản triển khai Cloudflare,
+endpoint health trả HTTP 200 và xác nhận truy vấn D1
+thành công. Công việc hiển thị trên dashboard được
+đối chiếu với bản ghi trên D1 remote, khớp về tiêu đề,
+trạng thái và ngày đến hạn.
+
+Qua quá trình thực hiện, nhóm đã hoàn thành quy trình
+phát triển, cấu hình và triển khai một ứng dụng Serverless,
+từ môi trường local đến bản triển khai có thể truy cập qua HTTPS.
+
+\subsection{Hạn chế và hướng phát triển}
+
+Phạm vi kiểm tra trên cloud hiện tập trung vào khả năng
+truy cập ứng dụng, kết nối D1 và đối chiếu dữ liệu công việc.
+Báo cáo chưa ghi nhận kết quả kiểm thử đầy đủ các luồng
+đăng ký, chỉnh sửa, xóa và duy trì session trên bản triển khai Cloudflare.
+Đề tài cũng chưa đo response time ở các mức tải khác nhau,
+khả năng phục vụ đồng thời hoặc chi phí vận hành,
+nên chưa có cơ sở định lượng để đánh giá các yếu tố này.
+
+Từ kết quả hiện tại, các hướng phát triển tiếp theo gồm:
+
+\begin{itemize}[leftmargin=*,itemsep=4pt]
+    \item Hoàn thiện kiểm thử các luồng chức năng trên cloud,
+    bổ sung kiểm thử tải và ghi nhận response time,
+    tỷ lệ lỗi cùng mức sử dụng tài nguyên.
+
+    \item Tự động hóa kiểm tra, build và triển khai;
+    thiết lập môi trường thử nghiệm riêng để kiểm tra
+    migration trước khi cập nhật bản đang sử dụng.
+
+    \item Bổ sung theo dõi lỗi, cảnh báo và quy trình
+    sao lưu, khôi phục dữ liệu để hỗ trợ vận hành ứng dụng.
+\end{itemize}

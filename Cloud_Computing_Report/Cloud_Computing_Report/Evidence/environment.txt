@@ -1,0 +1,8 @@
+Platform: Windows x64
+Node.js: 24.19.0
+npm: 11.17.0
+Wrangler: 4.171.0
+Playwright: 1.65.1
+Commands: npm run build; npm test
+API: 28 passed, 0 failed
+Browser (Node.js/SQLite): 9 passed

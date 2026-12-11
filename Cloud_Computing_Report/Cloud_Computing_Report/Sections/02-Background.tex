@@ -1,0 +1,203 @@
+\section{Cơ sở lý thuyết và công nghệ sử dụng}
+
+\subsection{Cloud Computing và Serverless Computing}
+
+Cloud Computing cho phép sử dụng các tài nguyên như
+server, runtime và database
+thông qua những dịch vụ do nhà cung cấp quản lý.
+Tùy loại dịch vụ được lựa chọn, người sử dụng sẽ
+đảm nhận những phần khác nhau trong quá trình
+cấu hình và vận hành hệ thống.
+
+Serverless là mô hình triển khai ứng dụng trong đó nhà cung cấp
+quản lý hạ tầng thực thi và phân bổ tài nguyên.
+Người phát triển đưa mã nguồn lên nền tảng, cấu hình các
+dịch vụ và chịu trách nhiệm về logic xử lý, quyền truy cập
+cùng dữ liệu của ứng dụng \cite{cloudflare-serverless}.
+
+\subsection{Nền tảng Cloudflare}
+
+Cloudflare cung cấp nhiều dịch vụ phục vụ việc
+xây dựng và triển khai ứng dụng web.
+Trong kiến trúc hiện tại của CloudTask, Workers kết hợp
+phục vụ tài nguyên tĩnh và xử lý API, còn D1 lưu dữ liệu.
+Giao diện và API dùng chung một origin, phù hợp với cách
+ứng dụng gửi request đến đường dẫn tương đối và sử dụng session cookie.
+
+\subsubsection{Workers Static Assets}
+
+Workers Static Assets phục vụ các file HTML, CSS,
+JavaScript, hình ảnh và font được triển khai cùng Worker
+\cite{cloudflare-workers-static-assets}.
+
+Với giao diện React sử dụng Vite, bước build
+tạo các file tĩnh của giao diện trong thư mục
+\texttt{web/dist}. React thực thi trên trình duyệt sau khi
+các file được tải về; Vite là công cụ phát triển và build.
+
+Trong CloudTask, \path{assets.directory} trỏ đến
+\texttt{web/dist}. Cấu hình
+\path{not_found_handling} nhận giá trị \path{single-page-application}
+hỗ trợ điều hướng của ứng dụng một trang. Riêng
+\texttt{run\_worker\_first = ["/api/*"]} ưu tiên chuyển
+các đường dẫn API đến Worker, giúp API response không
+bị thay bằng trang HTML của giao diện.
+
+\subsubsection{Cloudflare Workers}
+
+Cloudflare Workers là nền tảng Serverless hỗ trợ
+thực thi chương trình và xây dựng API.
+Đối với backend của ứng dụng web, Worker có thể
+tiếp nhận request, xử lý dữ liệu, gọi các dịch vụ
+liên quan và trả response
+\cite{cloudflare-workers}.
+
+Khi triển khai Worker, người phát triển khai báo
+file đầu vào, environment variable và các binding
+để chương trình truy cập tài nguyên cần thiết.
+
+Backend CloudTask sử dụng Hono để định tuyến request,
+tổ chức middleware và trả response. Hono hỗ trợ
+cách xử lý request dựa trên các API Web tiêu chuẩn,
+phù hợp với môi trường Workers \cite{hono-workers}.
+
+Worker tiếp nhận request qua hàm \texttt{fetch},
+thực hiện xác thực, kiểm tra dữ liệu và truy vấn database
+qua binding. Kết quả được trả về dưới dạng HTTP response.
+
+\subsubsection{Cloudflare D1}
+
+Cloudflare D1 là dịch vụ SQL database
+được Cloudflare quản lý, sử dụng cú pháp SQL
+của SQLite. D1 cho phép tạo bảng, khai báo
+các ràng buộc và thực hiện truy vấn dữ liệu
+từ ứng dụng \cite{cloudflare-d1}.
+
+Trong CloudTask, D1 lưu tài khoản, session
+và công việc. Cấu trúc bảng, ràng buộc và truy vấn
+được thiết kế theo các chức năng của ứng dụng.
+
+Cấu trúc dữ liệu có thể được quản lý bằng migration.
+Mỗi migration là một file SQL ghi lại thay đổi
+cần áp dụng, ví dụ tạo bảng hoặc thêm chỉ mục.
+Wrangler thực thi các câu lệnh SQL theo thứ tự đánh số
+của các file, giúp theo dõi quá trình thay đổi database
+\cite{cloudflare-d1-migrations}.
+
+Wrangler hỗ trợ D1 local để phát triển trên máy.
+D1 local và D1 remote lưu dữ liệu độc lập;
+áp dụng migration không tự chuyển dữ liệu giữa hai môi trường.
+
+\subsubsection{Binding, origin và cấu hình môi trường}
+
+Binding liên kết Worker với tài nguyên trên Cloudflare.
+Tên binding được khai báo trong cấu hình và dùng
+trong mã nguồn để truy cập tài nguyên.
+
+CloudTask khai báo D1 binding với tên \texttt{DB};
+Worker truy cập database thông qua \texttt{env.DB}.
+Các truy vấn sử dụng prepared statement, trong đó
+giá trị đầu vào được truyền qua tham số thay vì ghép
+trực tiếp vào câu lệnh SQL. Thao tác D1 là bất đồng bộ,
+nên backend chờ kết quả trước khi trả response
+\cite{cloudflare-d1-statements}.
+
+Origin gồm giao thức, hostname và cổng truy cập.
+Biến \texttt{APP\_ORIGIN} xác định origin mà ứng dụng
+tin cậy. Giao diện gửi request tới đường dẫn
+\texttt{/api/*} trên cùng origin; cấu hình định tuyến
+chuyển trực tiếp các request này đến Worker.
+
+Secret \path{BETTER_AUTH_SECRET} dùng cho xác thực
+được lưu riêng trong \texttt{.dev.vars} khi chạy Wrangler local.
+File này đặt cạnh \path{wrangler.jsonc} và được Git bỏ qua
+theo cấu hình \texttt{.gitignore}
+\cite{cloudflare-secrets}.
+
+\subsection{Công nghệ phát triển ứng dụng}
+
+\textbf{React và Vite.}
+React là thư viện xây dựng giao diện theo các component.
+Mỗi component phụ trách một phần hiển thị và tương tác,
+có thể kết hợp với những component khác để tạo thành
+màn hình hoàn chỉnh \cite{react-documentation}.
+Vite cung cấp môi trường chạy thử khi phát triển
+và công cụ build giao diện để triển khai
+\cite{vite-documentation}.
+Trong CloudTask, React được dùng để xây dựng các màn hình,
+còn Vite tạo bản build để Workers Static Assets phục vụ
+giao diện cho trình duyệt.
+
+\textbf{TypeScript.}
+TypeScript bổ sung hệ thống kiểu cho JavaScript,
+giúp mô tả cấu trúc dữ liệu và phát hiện
+một số lỗi trong quá trình phát triển
+\cite{typescript-documentation}.
+Ứng dụng sử dụng TypeScript ở cả giao diện
+và backend để khai báo những dữ liệu như
+thông tin người dùng, công việc và kết quả API.
+
+\textbf{Better Auth.}
+Better Auth là thư viện xác thực cho TypeScript,
+hỗ trợ đăng nhập bằng email và mật khẩu,
+quản lý tài khoản và session
+\cite{better-auth-documentation}.
+Trong CloudTask, thư viện xử lý các chức năng
+đăng ký, đăng nhập và đăng xuất.
+Backend sử dụng thông tin người dùng từ session
+để xác định tài khoản đang gửi request
+và kiểm tra quyền truy cập dữ liệu.
+
+\subsection{Môi trường phát triển và kiểm thử}
+
+Mã nguồn hiện tại yêu cầu Node.js 24 để chạy các công cụ
+phát triển. Wrangler cung cấp công cụ chạy mô hình Workers/D1
+trên máy \cite{cloudflare-wrangler}.
+Khi phát triển trên máy, backend có hai cách thực thi:
+Node.js với SQLite hoặc Cloudflare Workers với D1 local qua Wrangler.
+Hai cách này dùng chung ứng dụng Hono và các quy tắc nghiệp vụ.
+
+Trong chế độ Node.js, Vite phục vụ giao diện và chuyển tiếp
+request API đến backend. Trong chế độ Workers/D1, giao diện
+được build trước và Wrangler phục vụ cả tài nguyên tĩnh lẫn API.
+Dữ liệu SQLite và D1 local được lưu riêng, không tự đồng bộ.
+
+Các kiểm thử tích hợp sử dụng SQLite và D1 local.
+Sau khi bundle, mã Worker được chạy thử bằng \texttt{workerd},
+runtime dùng cho Workers. Playwright kiểm tra
+các luồng trên trình duyệt. Dự án cũng cung cấp bộ request
+Postman để kiểm tra hành vi HTTP khi server local đang chạy.
+Kết quả kiểm thử tự động được trình bày ở chương 5.
+
+\subsection{Lý do lựa chọn kiến trúc Serverless}
+
+Nhóm chọn Workers và D1 vì hai dịch vụ đáp ứng được các
+thành phần chính của CloudTask: phục vụ giao diện, xử lý API
+và lưu dữ liệu. Workers cho phép triển khai mã xử lý trên
+mạng lưới Cloudflare; D1 cung cấp database SQL được quản lý
+bởi cùng nhà cung cấp \cite{cloudflare-workers,cloudflare-d1}.
+Nhờ đó, nhóm có thể tập trung vào việc xây dựng chức năng
+và kết nối các dịch vụ trong phạm vi bài tập lớn.
+
+Nếu triển khai trên máy ảo, nhóm cần chuẩn bị hệ điều hành,
+cài runtime, cấu hình tiến trình backend và dịch vụ database.
+Với phương án đã chọn, Cloudflare quản lý hạ tầng thực thi,
+còn nhóm phụ trách mã nguồn, cấu hình binding, secret,
+migration và quyền truy cập dữ liệu. Vì vậy, sử dụng Serverless
+vẫn cần theo dõi lỗi và kiểm tra hoạt động sau khi triển khai
+\cite{cloudflare-serverless}.
+
+Việc đưa giao diện và API vào cùng một bản triển khai Workers
+giúp nhóm quản lý một URL truy cập. Trình duyệt gửi request
+API bằng đường dẫn tương đối và sử dụng session cookie trên
+cùng origin. D1 phù hợp với dữ liệu có quan hệ của ứng dụng,
+đặc biệt là quan hệ giữa người dùng và công việc. Môi trường
+D1 local cũng giúp nhóm kiểm tra migration và truy vấn
+trước khi áp dụng lên cloud \cite{cloudflare-d1-local}.
+
+Kiến trúc này có một số đánh đổi. Ứng dụng phụ thuộc vào
+cách khai báo binding và các API của Cloudflare; khi chuyển
+sang nền tảng khác, nhóm sẽ phải điều chỉnh phần triển khai
+và truy cập dữ liệu. Kết quả chạy trên máy cũng chưa đủ để
+đánh giá độ trễ, khả năng chịu tải hoặc chi phí trên cloud.
+Các yếu tố này cần được đo riêng khi mở rộng đề tài.

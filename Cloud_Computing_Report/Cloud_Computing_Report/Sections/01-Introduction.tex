@@ -1,0 +1,83 @@
+\section{Giới thiệu đề tài}
+
+\subsection{Bối cảnh và lý do chọn đề tài}
+
+Khi triển khai ứng dụng web, người phát triển cần xây dựng
+chức năng, chuẩn bị môi trường chạy và theo dõi hoạt động
+của hệ thống. Khi lượng truy cập thay đổi, hệ thống cần
+điều chỉnh tài nguyên để đáp ứng nhu cầu sử dụng.
+
+Trong mô hình Serverless, nhà cung cấp quản lý hạ tầng
+thực thi ứng dụng. Người phát triển tập trung vào mã nguồn,
+logic nghiệp vụ và cấu hình dịch vụ
+\cite{cloudflare-serverless}.
+
+Nhóm thực hiện đề tài nhằm tìm hiểu cách tổ chức ứng dụng web
+theo mô hình Serverless, kết nối các dịch vụ xử lý và lưu trữ,
+đồng thời kiểm tra hoạt động của ứng dụng trong quá trình
+cấu hình và triển khai.
+
+\subsection{Mục tiêu đề tài}
+
+Nhóm lựa chọn Cloudflare làm nền tảng triển khai và sử dụng
+CloudTask, một ứng dụng quản lý công việc cá nhân, làm
+ứng dụng mẫu. Mục tiêu là xây dựng mô hình Workers/D1,
+kiểm tra hoạt động trên máy và triển khai ứng dụng
+lên Cloudflare.
+
+Các mục tiêu cụ thể gồm:
+
+\begin{itemize}
+    \item Tìm hiểu mô hình Serverless và vai trò của các
+    dịch vụ Cloudflare trong hệ thống.
+
+    \item Triển khai giao diện và API cùng trên Cloudflare Workers,
+    kết nối với D1 để lưu dữ liệu của ứng dụng.
+
+    \item Thiết lập D1 binding, environment variable và secret;
+    vận hành mô hình Workers/D1 trên máy bằng Wrangler
+    và cấu hình kết nối D1 remote.
+
+    \item Kiểm tra xác thực, quản lý công việc, cách ly dữ liệu
+    giữa các tài khoản và xử lý lỗi thông qua kiểm thử API
+    và kiểm thử trên trình duyệt.
+\end{itemize}
+
+\subsection{Phạm vi đề tài}
+
+Về ứng dụng mẫu, CloudTask hỗ trợ đăng ký, đăng nhập,
+đăng xuất và quản lý công việc cá nhân. Người dùng có thể
+tạo, xem, chỉnh sửa, xóa, đánh dấu hoàn thành và lọc
+công việc theo trạng thái hoặc ngày đến hạn. Giao diện còn
+hỗ trợ tìm kiếm và thống kê công việc của người dùng.
+Dữ liệu công việc được quản lý riêng theo từng tài khoản.
+
+\Needspace{7\baselineskip}
+Về kiến trúc, giao diện và API sử dụng cùng một origin.
+Worker truy cập D1 qua binding \texttt{DB}. Cấu hình local
+đặt trong \path{wrangler.jsonc}; cấu hình cloud đặt trong
+\path{wrangler.production.jsonc} tại thư mục gốc.
+Ứng dụng đồng thời duy trì chế độ Node.js và SQLite
+để phục vụ phát triển local.
+
+Kiểm thử tự động được thực hiện trên máy với SQLite, D1 local,
+Worker chạy trong \texttt{workerd} và trình duyệt.
+Kiểm tra bundle bằng
+\texttt{wrangler deploy --dry-run} chỉ xác nhận khả năng build
+và chuẩn bị gói triển khai.
+
+Trên Cloudflare, nhóm đã triển khai Worker cùng giao diện,
+áp dụng migration lên D1, thực hiện health check
+và đối chiếu dữ liệu công việc.
+
+\subsection{Nội dung báo cáo}
+
+Báo cáo trình bày cơ sở lý thuyết, thiết kế hệ thống,
+quá trình triển khai và kết quả kiểm thử của CloudTask.
+Chương 2 giới thiệu các công nghệ và lý do lựa chọn kiến trúc.
+Chương 3 mô tả yêu cầu, dữ liệu và các luồng xử lý chính.
+Chương 4 trình bày các bước chạy ứng dụng trên máy và triển khai
+lên Cloudflare, kèm hình ảnh thực hiện. Chương 5 tổng hợp
+kịch bản kiểm thử, kết quả và nhận xét của nhóm.
+Cuối cùng, chương 6 nêu kết quả đạt được, hạn chế
+và hướng phát triển của đề tài.

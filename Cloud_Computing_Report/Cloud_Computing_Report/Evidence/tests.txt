@@ -1,0 +1,90 @@
+
+> cloudtask@0.1.0 test
+> npm run test:api && npm run test:web
+
+
+> cloudtask@0.1.0 test:api
+> npm --prefix api test
+
+
+> cloudtask-api@0.1.0 test
+> node --test --test-concurrency=1 test/api.test.ts test/d1.test.ts test/worker.test.ts
+
+✔ health executes a SQLite query and returns no-store JSON (62.196ms)
+✔ health returns 503 when SQLite is unavailable (1.5787ms)
+✔ database setup creates authentication tables and enables foreign keys (6.002ms)
+✔ signup persists a trimmed user, hashed password and HttpOnly session (141.3577ms)
+✔ signin rejects wrong credentials, keeps a session and signout revokes it (265.6122ms)
+✔ auth rejects invalid inputs and foreign origins (93.0186ms)
+✔ duplicate signup is rejected and expired sessions cannot access tasks (100.6634ms)
+✔ tasks require a session and writes require a trusted Origin (221.2522ms)
+✔ create, partial update, completion and delete persist the expected task shape (97.0925ms)
+✔ accounts cannot read update or delete each other's tasks (187.5243ms)
+✔ invalid task data is rejected without writing and length/date boundaries are accepted (131.1874ms)
+✔ filters combine with AND, use Vietnam midnight and sort null dates last (131.0487ms)
+✔ task errors have a consistent JSON envelope, no-store and correct method status (100.8577ms)
+✔ SQLite data, migrations and sessions survive closing and reopening the database (232.4868ms)
+✔ migration checksums tolerate Windows line endings and reject real schema edits (8.9748ms)
+▶ shared API with a real local D1 binding
+  ✔ health runs a D1 query and returns no-store JSON (114.9501ms)
+  ✔ signup hashes passwords, trims names and persists HttpOnly sessions in D1 (695.1819ms)
+  ✔ D1 creates, partially updates, completes, clears and deletes tasks (568.6342ms)
+  ✔ D1 keeps accounts isolated and requires a trusted Origin for writes (648.2691ms)
+  ✔ D1 rejects invalid writes and preserves validation and error envelopes (521.9364ms)
+  ✔ D1 filters use Vietnam midnight, combine conditions and put null dates last (815.091ms)
+  ✔ D1 sessions and tasks persist across app instances; expiration and signout deny access (817.5555ms)
+  ✔ health returns no-store 503 when its D1 runtime is unavailable (141.7596ms)
+✔ shared API with a real local D1 binding (6572.0915ms)
+▶ bundled Worker running inside workerd
+  ✔ Worker uses its D1 binding and preserves API health and JSON 404 responses (116.2613ms)
+  ✔ Worker authenticates with secure cookies and keeps D1 task ownership and CRUD (584.38ms)
+  ✔ Worker reload retains D1 tasks and sessions and expired sessions are denied (1769.0559ms)
+  ✔ Worker rejects invalid settings with a sanitized no-store JSON response (11835.6753ms)
+  ✔ Worker returns a sanitized JSON 500 when a D1 query fails (416.3678ms)
+✔ bundled Worker running inside workerd (21795.6542ms)
+ℹ tests 28
+ℹ suites 2
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 37772.9533
+
+> cloudtask@0.1.0 test:web
+> npm --prefix web test
+
+
+> cloudtask-web@1.0.0 test
+> playwright test
+
+node.exe : [WebServer] (node:71384) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([WebServer] (no... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:55120) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:79924) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:87168) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 9 tests using 1 worker
+
+(node:51984) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 test\frontend.spec.ts:16:1 › registration uses backend sessions and task API without a demo shortcut (2.5s)
+  ✓  2 test\frontend.spec.ts:32:1 › registration, persistent task CRUD, search and logout work in the browser (2.4s)
+  ✓  3 test\frontend.spec.ts:60:1 › server accounts show separate task lists without storing credentials in browser storage (1.6s)
+  ✓  4 test\frontend.spec.ts:72:1 › mobile form supports keyboard focus and Escape without overflow (1.1s)
+  ✓  5 test\frontend.spec.ts:84:1 › signin validates credentials and uses a session cookie when remember is unchecked (2.7s)
+  ✓  6 test\frontend.spec.ts:108:1 › a failed API write keeps the task form and retry saves it (1.2s)
+  ✓  7 test\frontend.spec.ts:124:1 › failed filter requests do not show tasks from the previous filter and retry works (1.3s)
+  ✓  8 test\frontend.spec.ts:143:1 › old browser demo data is preserved and cannot establish a server session (993ms)
+  ✓  9 test\frontend.spec.ts:155:1 › background session failures preserve unsubmitted form input (1.6s)
+
+  9 passed (21.3s)

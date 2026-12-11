@@ -1,0 +1,132 @@
+\section{Thực nghiệm và đánh giá}
+\label{sec:evaluation}
+
+\subsection{Mục tiêu và môi trường kiểm thử}
+
+Nhóm kiểm thử các chức năng xác thực, quản lý công việc và
+phân quyền dữ liệu, đồng thời kiểm tra cách ứng dụng xử lý
+dữ liệu không hợp lệ, session hết hạn và lỗi kết nối.
+
+Nhóm thực hiện kiểm thử trên Windows x64, sử dụng
+Node.js 24.19.0, Wrangler 4.171.0 và
+Playwright 1.65.1. Kiểm thử API gồm ba nhóm: ứng dụng Hono
+với SQLite, ứng dụng Hono với D1 local và Worker đã bundle
+chạy trong \texttt{workerd}. Kiểm thử giao diện sử dụng
+Chromium với backend Node.js/SQLite local.
+Các bộ kiểm thử dùng dữ liệu kiểm thử riêng.
+
+Từ thư mục gốc dự án, nhóm chạy các lệnh sau:
+
+\begin{lstlisting}[style=cloudtaskcode,upquote=true,numbers=none]
+npm run build
+npm test
+\end{lstlisting}
+
+Trên máy chưa cài trình duyệt cho Playwright, cần chạy
+\texttt{npm run} \path{test:browser:install} trước khi kiểm thử.
+Lệnh \texttt{npm test} lần lượt chạy kiểm thử API và giao diện.
+Các kết quả dưới đây được tổng hợp từ đầu ra của lần chạy này.
+Nhật ký build và kiểm thử được lưu kèm mã nguồn báo cáo
+trong \path{Evidence/build.txt} và \path{Evidence/tests.txt}.
+
+\subsection{Các kịch bản kiểm thử}
+
+Nhóm xây dựng các kịch bản dựa trên yêu cầu ở chương 3.
+Các nhóm trường hợp chính được trình bày trong
+Bảng~\ref{tab:test-scenarios}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabularx}{\linewidth}{|L{0.22\linewidth}|Y|}
+        \hline
+        \textbf{Nhóm kiểm thử} & \textbf{Nội dung và kết quả mong đợi} \\
+        \hline
+        Xác thực & Đăng ký, đăng nhập và đăng xuất đúng;
+        từ chối mật khẩu sai, session hết hạn. \\
+        \hline
+        Quản lý công việc & Tạo, sửa, hoàn thành, xóa công việc
+        và làm trống các trường tùy chọn; kiểm tra dữ liệu đã lưu. \\
+        \hline
+        Phân quyền & Hai tài khoản không truy cập được công việc
+        của nhau; từ chối request ghi từ origin không tin cậy. \\
+        \hline
+        Dữ liệu và bộ lọc & Kiểm tra giới hạn đầu vào, ngày hợp lệ,
+        kết hợp bộ lọc, múi giờ Việt Nam và thứ tự sắp xếp. \\
+        \hline
+        Lưu trữ và lỗi API & Kiểm tra dữ liệu, session khi mở lại
+        ứng dụng; mã lỗi HTTP và health check khi database gặp lỗi. \\
+        \hline
+        Giao diện & Kiểm tra các luồng chức năng, tải lại trang,
+        màn hình nhỏ và giữ nội dung biểu mẫu khi request thất bại. \\
+        \hline
+    \end{tabularx}
+    \caption{Các nhóm kịch bản kiểm thử của CloudTask}
+    \label{tab:test-scenarios}
+\end{table}
+
+\subsection{Kết quả kiểm thử}
+
+Bước build hoàn tất thành công, bao gồm kiểm tra kiểu dữ liệu
+bằng TypeScript ở backend, giao diện và build giao diện bằng Vite.
+Kết quả kiểm thử tự động được tổng hợp trong
+Bảng~\ref{tab:test-results}. Mỗi ca có thể kiểm tra nhiều
+điều kiện; số lượng trong bảng là số ca do công cụ báo cáo.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabularx}{\linewidth}{|Y|r|r|r|}
+        \hline
+        \textbf{Bộ kiểm thử} & \textbf{Số ca} & \textbf{Đạt} & \textbf{Lỗi} \\
+        \hline
+        API với SQLite (\path{api/test/api.test.ts}) & 15 & 15 & 0 \\
+        \hline
+        API với D1 local (\path{api/test/d1.test.ts}) & 8 & 8 & 0 \\
+        \hline
+        Worker trong \texttt{workerd} (\path{api/test/worker.test.ts}) & 5 & 5 & 0 \\
+        \hline
+        Giao diện với Node.js/SQLite (\path{web/test/frontend.spec.ts}) & 9 & 9 & 0 \\
+        \hline
+        \textbf{Tổng cộng} & \textbf{37} & \textbf{37} & \textbf{0} \\
+        \hline
+    \end{tabularx}
+    \caption{Kết quả kiểm thử tự động trên máy}
+    \label{tab:test-results}
+\end{table}
+
+Kết thúc phần API, công cụ báo 28 ca đạt, không có ca
+thất bại, bị bỏ qua hoặc bị hủy. Playwright báo 9 ca đạt.
+Các bộ kiểm thử cho thấy các trường hợp đã xây dựng hoạt động
+đúng trên môi trường local, bao gồm cách ly công việc giữa
+hai tài khoản và từ chối request không đủ quyền truy cập.
+
+Đối với bản triển khai Cloudflare, nhóm kiểm tra bằng các
+thao tác ở mục 4.2.5: gọi health check qua HTTPS, đăng nhập
+để mở dashboard và đối chiếu công việc với D1 remote.
+Health check trả HTTP 200; bản ghi công việc khớp với giao diện
+về tiêu đề, trạng thái và ngày đến hạn.
+Các thao tác này được ghi nhận bằng hình ảnh ở chương 4.
+
+\subsection{Nhận xét và đánh giá}
+
+Qua kiểm thử, nhóm nhận thấy việc dùng chung ứng dụng Hono
+giúp duy trì các quy tắc nghiệp vụ ở hai chế độ SQLite và D1.
+Kiểm thử Worker trong \texttt{workerd} bổ sung việc kiểm tra
+binding, cấu hình và mã đã bundle. Kiểm thử trên trình duyệt
+giúp kiểm tra thêm sự phối hợp giữa giao diện và backend,
+đặc biệt khi tải lại trang hoặc gặp lỗi request.
+
+Về triển khai, nhóm đã kết nối được giao diện, API và D1 remote
+trên Cloudflare. Quá trình thực hiện cho thấy cần phân biệt
+rõ cấu hình, secret và dữ liệu của từng môi trường,
+đồng thời dùng thống nhất thư mục D1 local giữa các lệnh.
+
+Phạm vi đánh giá hiện tập trung vào tính đúng đắn của chức năng.
+Các kết quả tự động trên máy và các hình kiểm tra online chưa
+bao quát mọi trường hợp sử dụng trên cloud. Nhóm chưa thực hiện
+kiểm thử tải, đo độ trễ theo vị trí người dùng hoặc theo dõi
+chi phí vận hành, nên chưa đưa ra kết luận định lượng
+về hiệu năng và khả năng mở rộng của hệ thống.

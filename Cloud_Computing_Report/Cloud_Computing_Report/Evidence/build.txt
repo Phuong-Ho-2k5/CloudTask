@@ -1,0 +1,12 @@
+
+> cloudtask@0.1.0 build
+> npm --prefix api run build && npm --prefix web run build
+
+
+> cloudtask-api@0.1.0 build
+> tsc --noEmit
+
+
+> cloudtask-web@1.0.0 build
+> tsc --noEmit && vite build --logLevel warn
+

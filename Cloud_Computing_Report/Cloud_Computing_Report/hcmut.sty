@@ -1,0 +1,87 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{hcmut}
+
+% 1. Tieng Viet va dinh dang trang (pdfLaTeX)
+\RequirePackage{iftex}
+\ifPDFTeX
+    \RequirePackage[T5]{fontenc}
+    \RequirePackage[utf8]{inputenc}
+    \RequirePackage{lmodern}
+\else
+    \RequirePackage{fontspec}
+    \setmainfont{lmroman10-regular.otf}[
+        BoldFont=lmroman10-bold.otf,
+        ItalicFont=lmroman10-italic.otf,
+        BoldItalicFont=lmroman10-bolditalic.otf]
+    \setsansfont{lmsans10-regular.otf}[
+        BoldFont=lmsans10-bold.otf,
+        ItalicFont=lmsans10-oblique.otf,
+        BoldItalicFont=lmsans10-boldoblique.otf]
+    \setmonofont{lmmono10-regular.otf}[
+        BoldFont=lmmonolt10-bold.otf,
+        ItalicFont=lmmono10-italic.otf,
+        BoldItalicFont=lmmonolt10-boldoblique.otf]
+\fi
+\RequirePackage[vietnamese]{babel}
+\RequirePackage[a4paper,left=30mm,right=20mm,top=30mm,bottom=25mm,headheight=40pt]{geometry}
+\RequirePackage{setspace}
+\setstretch{1.15}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+
+% 2. Hinh anh, bang, cong thuc, code
+\RequirePackage{graphicx}
+\graphicspath{{Images/}}
+\RequirePackage{float}
+\RequirePackage[section]{placeins}
+\RequirePackage{needspace}
+\RequirePackage{etoolbox}
+\RequirePackage{ragged2e}
+% Keep each figure/table in source order and within its section.
+\floatplacement{figure}{H}
+\floatplacement{table}{H}
+% Allow paragraph columns to wrap without forced word spacing.
+\newcommand{\reportimage}[2][\linewidth]{%
+    \includegraphics[width=#1,height=0.62\textheight,keepaspectratio]{#2}%
+}
+\setlength{\emergencystretch}{2em}
+\AtBeginDocument{\raggedbottom}
+% Leave enough room for a heading and its opening lines.
+\pretocmd{\subsection}{\Needspace{5\baselineskip}}{}{}
+\pretocmd{\subsubsection}{\Needspace{5\baselineskip}}{}{}
+\RequirePackage{caption}
+\RequirePackage{subcaption}
+\RequirePackage{array,tabularx,booktabs,multirow}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{xcolor}
+\RequirePackage{listings}
+\RequirePackage{enumitem}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows,backgrounds}
+\RequirePackage[lined,boxed,commentsnumbered]{algorithm2e}
+\captionsetup{font=small,labelfont=bf}
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{gray!7},frame=single,rulecolor=\color{gray!30},breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,numbers=left,numberstyle=\tiny\color{gray},numbersep=8pt,keywordstyle=\color{blue!65!black},commentstyle=\color{green!40!black},stringstyle=\color{red!55!black}}
+
+% 3. Header va footer
+\RequirePackage{fancyhdr}
+\RequirePackage{lastpage}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\begin{tabular}{@{}cl@{}}\raisebox{-0.5\height}{\includegraphics[width=8mm]{Images/bachkhoa_logo.png}} & \begin{tabular}{@{}l@{}}\small\bfseries Trường Đại học Bách khoa, TP. Hồ Chí Minh \\ \small\bfseries Khoa Khoa học và Kỹ thuật Máy tính\end{tabular}\end{tabular}}
+\fancyfoot[L]{\scriptsize \FooterText}
+\fancyfoot[R]{\scriptsize Trang \thepage/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+% 4. Lien ket, tham chieu
+\RequirePackage{xurl}
+\RequirePackage[unicode,hidelinks,breaklinks=true]{hyperref}
+\Urlmuskip=0mu plus 1mu\relax
+\addto\captionsvietnamese{\renewcommand{\contentsname}{Mục lục}\renewcommand{\refname}{Tài liệu tham khảo}}
+% Xoa dong draftnote khi da viet noi dung.
+\newcommand{\draftnote}[1]{\textcolor{gray}{\textit{#1}}\par}
+\endinput

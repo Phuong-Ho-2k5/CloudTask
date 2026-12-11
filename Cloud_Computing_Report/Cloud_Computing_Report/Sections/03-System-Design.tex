@@ -1,0 +1,366 @@
+\section{Phân tích và thiết kế hệ thống CloudTask}
+
+Chương này trình bày yêu cầu, kiến trúc, cấu trúc dữ liệu
+và các luồng xử lý chính của CloudTask.
+
+\subsection{Yêu cầu hệ thống}
+
+\subsubsection{Yêu cầu chức năng}
+
+CloudTask phục vụ người dùng quản lý công việc cá nhân.
+Người dùng cần đăng nhập để sử dụng các chức năng
+và chỉ được truy cập công việc thuộc tài khoản của mình.
+Các nhóm chức năng được trình bày trong
+Bảng~\ref{tab:cloudtask-functions}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabularx}{\linewidth}{|L{0.25\linewidth}|Y|}
+        \hline
+        \textbf{Nhóm chức năng} & \textbf{Nội dung} \\
+        \hline
+        Xác thực &
+        Đăng ký bằng tên hiển thị, email và mật khẩu;
+        đăng nhập, duy trì session và đăng xuất. \\
+        \hline
+        Quản lý công việc &
+        Tạo, xem danh sách, chỉnh sửa và xóa công việc. \\
+        \hline
+        Cập nhật trạng thái &
+        Đánh dấu hoàn thành hoặc chuyển công việc
+        về trạng thái chưa hoàn thành. \\
+        \hline
+        Lọc và tìm kiếm &
+        Lọc theo trạng thái, ngày đến hạn;
+        tìm kiếm theo tiêu đề và mô tả. \\
+        \hline
+        Theo dõi tổng quan &
+        Hiển thị số công việc đã hoàn thành,
+        chưa hoàn thành và các công việc quá hạn. \\
+        \hline
+    \end{tabularx}
+    \caption{Các chức năng chính}
+    \label{tab:cloudtask-functions}
+\end{table}
+
+Sau mỗi thao tác, giao diện cần thể hiện kết quả
+để người dùng biết công việc đã được lưu,
+cập nhật hoặc xóa. Khi có lỗi kết nối hoặc dữ liệu
+không hợp lệ, ứng dụng hiển thị thông báo
+để người dùng kiểm tra và thực hiện lại.
+
+\subsubsection{Quy tắc quản lý công việc}
+
+Mỗi công việc gồm tiêu đề, mô tả, ngày đến hạn
+và trạng thái. Tiêu đề là thông tin bắt buộc,
+có độ dài từ 1 đến 120 ký tự sau khi loại bỏ
+khoảng trắng ở hai đầu. Mô tả có độ dài tối đa
+1.000 ký tự. Người dùng có thể để trống
+mô tả và ngày đến hạn.
+
+Công việc có hai trạng thái là \texttt{todo}
+và \texttt{done}, tương ứng với chưa hoàn thành
+và đã hoàn thành. Khi tạo mới, công việc được
+đặt ở trạng thái \texttt{todo}.
+
+Công việc quá hạn là công việc chưa hoàn thành
+và có ngày đến hạn trước ngày hiện tại.
+Ngày hiện tại được xác định
+theo múi giờ \path{Asia/Ho_Chi_Minh} để thống nhất
+việc hiển thị và lọc dữ liệu.
+
+\subsubsection{Ràng buộc kỹ thuật và bảo mật}
+
+Backend áp dụng các ràng buộc sau:
+
+\begin{itemize}
+    \item Backend lấy ID người dùng từ session đã được xác thực.
+    Điều kiện truy vấn công việc luôn gắn với ID này.
+
+    \item Các request thay đổi công việc bằng
+    \texttt{POST}, \texttt{PATCH} và \texttt{DELETE}
+    phải có header \texttt{Origin} thuộc danh sách tin cậy.
+    Dữ liệu đầu vào được kiểm tra trước khi truy vấn.
+
+    \item Session cookie được thiết lập các thuộc tính \texttt{HttpOnly},
+    \texttt{SameSite=Lax}; thuộc tính \texttt{Secure}
+    được bật khi \texttt{APP\_ORIGIN} dùng HTTPS.
+    Phản hồi API có \texttt{Cache-Control: no-store}.
+
+    \item Secret xác thực phải dài ít nhất 32 ký tự.
+    Cấu hình origin và secret được kiểm tra khi khởi tạo
+    backend. File chứa secret và file database được Git bỏ qua
+    theo cấu hình \texttt{.gitignore}.
+\end{itemize}
+
+\subsection{Kiến trúc hệ thống}
+
+CloudTask gồm giao diện React, backend Hono và database.
+Trong chế độ Workers/D1, Workers Static Assets
+phục vụ bản build của giao diện và Worker xử lý
+\texttt{/api/*} trên cùng một origin. Worker truy cập D1
+qua binding \texttt{DB}. Mối liên kết giữa
+các thành phần được trình bày trong
+Hình~\ref{fig:system-design}.
+
+\begin{figure}[H]
+    \centering
+    \reportimage[\linewidth]{Images/cloudtask-system-design.pdf}
+    \caption{Kiến trúc Workers Static Assets, Worker và D1 của CloudTask}
+    \label{fig:system-design}
+\end{figure}
+
+Trong môi trường phát triển, Wrangler chạy Worker
+và mô phỏng D1 trên máy để kiểm tra ứng dụng.
+
+\subsubsection{Giao diện người dùng}
+
+Giao diện nằm trong thư mục \texttt{web},
+được xây dựng bằng React và TypeScript.
+Các thành phần chính gồm màn hình đăng ký,
+đăng nhập, dashboard, danh sách công việc
+và hộp thoại thêm hoặc chỉnh sửa công việc.
+
+Vite tạo các file tĩnh trong \texttt{web/dist}; Wrangler
+phục vụ chúng theo cấu hình \texttt{assets} trong \path{wrangler.jsonc}.
+
+Giao diện gửi request đến backend, hiển thị dữ liệu
+trả về và thông báo trạng thái đang tải hoặc đang lưu.
+
+Các request quản lý công việc dùng đường dẫn \texttt{/api/tasks}
+và trao đổi dữ liệu JSON. Session cookie được gửi kèm
+để backend xác định người dùng.
+
+\subsubsection{Backend và truy cập dữ liệu}
+
+Backend nằm trong thư mục \texttt{api}.
+File \path{api/src/worker.ts} là điểm vào của Worker,
+tiếp nhận HTTP request. Worker truy cập database qua
+binding \texttt{DB} và đọc cấu hình từ environment variable
+\texttt{APP\_ORIGIN} cùng secret \path{BETTER_AUTH_SECRET}.
+
+Ứng dụng Hono khai báo middleware, health check và các route
+trong \path{api/src/app.ts}. Better Auth xử lý
+\texttt{/api/auth/*}; các route \texttt{/api/tasks}
+phục vụ quản lý công việc.
+
+Trước khi thao tác với công việc, backend
+kiểm tra session và quyền truy cập của người dùng.
+Dữ liệu gửi lên cũng được kiểm tra trước
+khi sử dụng trong câu truy vấn.
+
+Backend truy cập D1 thông qua binding \texttt{DB}.
+Lớp truy vấn trong \path{api/src/db/queries.ts}
+cung cấp các thao tác bất đồng bộ dùng chung cho SQLite và D1.
+Các hàm quản lý công việc sử dụng \texttt{await}
+để nhận kết quả trước khi trả response.
+
+Endpoint \texttt{GET /api/health} kiểm tra database
+bằng truy vấn \texttt{SELECT 1}. Khi truy vấn thành công,
+API trả HTTP 200 với \texttt{\{"ok":true\}};
+khi truy vấn thất bại, API trả HTTP 503.
+
+\subsubsection{Chế độ Node.js và SQLite local}
+
+Ứng dụng Hono còn được sử dụng bởi
+\path{api/src/server.ts} để chạy backend Node.js.
+Với cấu hình mặc định, backend lắng nghe tại
+\path{127.0.0.1:3000}; Vite phục vụ giao diện
+ở \path{http://localhost:8788} và chuyển tiếp request API.
+Database của chế độ này là
+\path{api/data/cloudtask.sqlite}.
+
+Chế độ Workers/D1 sử dụng
+\path{http://localhost:8787} và dữ liệu D1 local do Wrangler
+quản lý dưới \path{.wrangler/state/}. Lớp truy vấn chung
+giúp giữ nhất quán nghiệp vụ và phân quyền trong hai chế độ;
+dữ liệu và tài khoản của chúng được lưu riêng.
+
+\subsection{Thiết kế dữ liệu}
+
+Database gồm nhóm bảng phục vụ Better Auth
+và bảng \texttt{tasks} phục vụ quản lý công việc.
+Cấu trúc được khai báo trong hai file
+\texttt{0001\_auth.sql} và \path{0002_tasks.sql}.
+
+\subsubsection{Nhóm bảng xác thực}
+
+Các bảng được tạo theo schema của Better Auth gồm:
+
+\begin{itemize}[itemsep=2pt, topsep=3pt, parsep=0pt]
+    \item \texttt{user}: lưu thông tin người dùng,
+    gồm ID, tên hiển thị, email và thời điểm
+    tạo, cập nhật tài khoản.
+
+    \item \texttt{account}: lưu thông tin phương thức
+    đăng nhập gắn với người dùng. Với đăng nhập
+    bằng email và mật khẩu, bảng lưu dữ liệu
+    mật khẩu đã được băm.
+
+    \item \texttt{session}: lưu session,
+    gồm session token, thời điểm hết hạn
+    và ID người dùng.
+
+    \item \texttt{verification}: lưu dữ liệu phục vụ
+    các cơ chế xác minh của Better Auth.
+\end{itemize}
+
+Email trong bảng \texttt{user} và token trong
+bảng \texttt{session} có ràng buộc duy nhất.
+Các bảng \texttt{account} và \texttt{session}
+liên kết với người dùng thông qua khóa ngoại
+\texttt{userId}.
+
+% Keep the heading, introduction and task table on the same page.
+\Needspace{0.47\textheight}
+\subsubsection{Bảng công việc}
+
+Bảng \texttt{tasks} lưu thông tin công việc.
+Các trường chính được trình bày trong
+Bảng~\ref{tab:cloudtask-task-data}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabularx}{\linewidth}{|L{0.25\linewidth}|Y|}
+        \hline
+        \textbf{Trường} & \textbf{Ý nghĩa} \\
+        \hline
+        \texttt{id} &
+        Khóa chính, định danh công việc. \\
+        \hline
+        \texttt{user\_id} &
+        Khóa ngoại liên kết với người sở hữu. \\
+        \hline
+        \texttt{title} &
+        Tiêu đề công việc. \\
+        \hline
+        \texttt{description} &
+        Mô tả công việc, có thể để trống. \\
+        \hline
+        \texttt{due\_date} &
+        Ngày đến hạn dạng \texttt{YYYY-MM-DD},
+        có thể để trống. \\
+        \hline
+        \texttt{status} &
+        Trạng thái \texttt{todo} hoặc \texttt{done}. \\
+        \hline
+        \texttt{created\_at} &
+        Thời điểm tạo công việc. \\
+        \hline
+        \texttt{updated\_at} &
+        Thời điểm cập nhật gần nhất. \\
+        \hline
+    \end{tabularx}
+    \caption{Thông tin công việc}
+    \label{tab:cloudtask-task-data}
+\end{table}
+
+Một người dùng có thể có nhiều công việc,
+còn mỗi công việc thuộc về một người dùng.
+Trường \texttt{user\_id} liên kết đến bảng
+\texttt{user} với quy tắc
+\texttt{ON DELETE CASCADE}.
+Bảng có chỉ mục ghép \path{idx_tasks_user_due}
+trên cặp \texttt{(user\_id, due\_date)}
+để hỗ trợ truy vấn công việc của từng người dùng theo hạn.
+
+Thông tin quá hạn được tính khi xử lý request
+và trả về qua trường \texttt{overdue}.
+Trường này không được lưu trực tiếp trong bảng,
+vì giá trị thay đổi theo ngày hiện tại
+và trạng thái công việc.
+
+\subsection{Luồng hoạt động của hệ thống}
+
+\subsubsection{Đăng nhập và kiểm tra session}
+
+Khi mở ứng dụng, giao diện kiểm tra session hiện tại
+thông qua Better Auth client.
+Nếu session hợp lệ, ứng dụng hiển thị
+trang quản lý công việc. Nếu chưa có session,
+người dùng được đưa đến màn hình đăng nhập.
+
+Người dùng nhập email và mật khẩu,
+sau đó gửi request đến \path{/api/auth/sign-in/email}
+trên cùng origin đang phục vụ giao diện.
+Better Auth xử lý xác thực và thiết lập session
+khi thông tin hợp lệ. Cookie được sử dụng
+để gửi thông tin session trong những request tiếp theo.
+
+Khi tải lại trang, giao diện kiểm tra session
+để xác định trạng thái đăng nhập.
+Nếu API công việc trả HTTP 401,
+giao diện xóa danh sách đang giữ và
+yêu cầu người dùng đăng nhập lại.
+Khi đăng xuất qua \path{/api/auth/sign-out},
+backend thu hồi session hiện tại và giao diện
+trở về màn hình xác thực.
+
+\subsubsection{Tạo công việc}
+
+Người dùng mở hộp thoại thêm công việc,
+nhập tiêu đề và bổ sung mô tả, ngày đến hạn
+nếu cần. Giao diện kiểm tra tiêu đề
+rồi gửi request \texttt{POST /api/tasks}.
+
+Backend kiểm tra origin, session và dữ liệu
+đầu vào. Khi hợp lệ, hệ thống tạo ID công việc,
+lấy ID người dùng từ session và thêm bản ghi
+vào D1 với trạng thái mặc định là \texttt{todo}.
+
+Sau khi lưu thành công, API trả HTTP 201
+cùng thông tin công việc vừa tạo.
+Giao diện đóng hộp thoại, hiển thị thông báo
+và tải lại danh sách.
+Nếu thao tác thất bại, nội dung biểu mẫu
+được giữ lại để người dùng kiểm tra hoặc thử lại.
+
+\subsubsection{Xem danh sách, lọc và tìm kiếm}
+
+Giao diện gửi request \texttt{GET /api/tasks}
+để lấy danh sách công việc.
+Backend xác định người dùng từ session
+và chỉ truy vấn dữ liệu thuộc tài khoản đó.
+
+Khi người dùng chọn bộ lọc, giao diện gửi
+các tham số trạng thái và ngày đến hạn
+đến backend. Nếu kết hợp hai bộ lọc,
+công việc phải đáp ứng đồng thời
+những điều kiện được chọn.
+
+Kết quả được sắp xếp theo ngày đến hạn tăng dần,
+các công việc chưa có ngày đến hạn nằm cuối.
+Với cùng ngày đến hạn, công việc tạo mới hơn
+được ưu tiên hiển thị. Nếu thời điểm tạo cũng trùng nhau,
+danh sách được sắp xếp tiếp theo giá trị ID theo thứ tự tăng dần.
+
+Tìm kiếm theo tiêu đề và mô tả được thực hiện
+trên danh sách đã tải về ở phía trình duyệt.
+Các số liệu tổng quan được tính từ
+danh sách toàn bộ công việc của người dùng.
+
+API trả về toàn bộ danh sách công việc, chưa phân trang.
+
+\subsubsection{Cập nhật và xóa công việc}
+
+Để sửa nội dung hoặc đổi trạng thái công việc,
+giao diện gửi request
+\texttt{PATCH /api/tasks/:id}.
+Backend kiểm tra dữ liệu và cập nhật
+những trường được gửi lên.
+Điều kiện truy vấn gồm cả ID công việc
+và ID người dùng hiện tại.
+
+Đối với thao tác xóa, giao diện hiển thị
+hộp thoại xác nhận trước khi gửi
+\texttt{DELETE /api/tasks/:id}.
+Sau khi xóa thành công, API trả HTTP 204
+và giao diện tải lại danh sách.
+
+Nếu công việc không tồn tại hoặc thuộc tài khoản khác,
+API trả HTTP 404. Khi dữ liệu đầu vào không hợp lệ,
+API trả response HTTP 400 kèm thông báo lỗi.

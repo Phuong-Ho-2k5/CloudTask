@@ -1,0 +1,64 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{hcmut}
+\input{info}
+\usepackage{indentfirst}
+\setlength{\parindent}{1cm}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{listings}
+\lstdefinestyle{cloudtaskcode}{
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    breakatwhitespace=false,
+    breakautoindent=true,
+    breakindent=1em,
+    linewidth=\linewidth,
+    xleftmargin=1.8em,
+    xrightmargin=0.8em,
+    framesep=3pt,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    numbers=none,
+    upquote=true,
+    frame=single,
+    aboveskip=6pt,
+    belowskip=6pt
+}
+
+\newcommand{\cloudtaskimage}[2]{%
+    \IfFileExists{#1}{%
+        \includegraphics[width=0.92\linewidth]{#1}%
+    }{%
+        \fbox{%
+            \parbox[c][3cm][c]{0.88\linewidth}{%
+                \centering\small #2%
+            }%
+        }%
+    }%
+}
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\input{Sections/00-Title}
+\hypersetup{pageanchor=true}
+
+\pagenumbering{arabic}
+\tableofcontents
+\clearpage
+
+% Moi chuong duoc viet trong mot file rieng.
+\input{Sections/01-Introduction}
+\input{Sections/02-Background}
+\input{Sections/03-System-Design}
+\input{Sections/04-Deployment}
+
+\clearpage
+\input{Sections/05-Evaluation}
+
+\clearpage
+\input{Sections/06-Conclusion}
+
+\input{Sections/07-References}
+
+\end{document}
